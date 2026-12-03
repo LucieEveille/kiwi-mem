@@ -57,13 +57,13 @@ This section will be updated, and a new release published, when maintenance resu
 
 ## What it does
 
-kiwi-mem gives your AI long-term memory that works like a human brain.
+kiwi-mem gives your AI long-term memory.
 
-Not "save chat logs and search them later" — actually human-like: things you don't mention gradually fade, things you talk about often stick harder, a night of sleep reorganizes scattered fragments into deeper understanding, last year's events compress into rough outlines while yesterday stays vivid.
+It remembers roughly the way a person does. Things you haven't mentioned in a long time fade. Things you keep coming back to stick. Every so often it "sleeps" and turns scattered fragments into a fuller picture. Yesterday is remembered in detail; last year is an outline.
 
-All of these mechanisms work together as a unified filtering system: **your AI remembers what you'd remember, and forgets what neither of you would care about.** Without blowing up the context window or burning through your API budget.
+What stays in the AI's memory after all that filtering is mostly what you still remember yourself, and what gets forgotten is mostly what you no longer care about. The context window doesn't fill up and the API bill stays under control.
 
-Technically, it's a lightweight proxy gateway that sits between you and any LLM, compatible with both OpenAI-format and Anthropic-native providers. Docker one-click deploy, browser-based admin panel.
+Technically, it is a proxy gateway that sits between your chat client and the model. It works with both OpenAI-format and Anthropic-native providers. You deploy it with Docker and configure it in a web admin panel.
 
 **Stack**: Python 3.12 / FastAPI · PostgreSQL 16 · Docker · AGPL-3.0-or-later
 
@@ -78,75 +78,94 @@ Technically, it's a lightweight proxy gateway that sits between you and any LLM,
 
 ## Why kiwi-mem exists
 
-Your AI's memories belong to you — not to a platform.
+I want an AI's memories to be in the hands of the person using it.
 
-kiwi-mem is built so that anyone can self-host, audit, and migrate their AI's long-term memory. No vendor lock-in, no black-box storage, no dependence on services that might disappear tomorrow.
+Platforms change their rules, models get retired, services shut down. If your memories live on someone else's servers, you can't take them with you when that happens.
 
-If an AI remembers you, you should be able to see what it remembers, decide what it keeps, and take it with you when you leave.
+kiwi-mem runs on your own server and keeps its data in your own database. You can open it and see what the AI remembers, edit it, delete it, or export all of it and move somewhere else.
 
 ---
 
 ## How memory works like a brain
 
-The core of kiwi-mem isn't any single feature — it's multiple mechanisms working in concert to make AI memory behave like human intuition:
+These mechanisms work together.
 
 ### 🔥 Fades and strengthens
 
-Every memory has a "heat" score. Time makes it naturally decay, but if you keep bringing up the same topic, it warms back up. High-emotion memories decay slower — just like how you remember moments that moved you. And fading isn't an on/off switch: aging memories are gently blurred each night, details softening while key facts remain; if a blurred memory gets recalled in conversation, it automatically earns another 30 days. Only memories actually written into the conversation count as "recalled" — only the cold and old get cleaned up, by heat. Forgetting is gradual, like it is for people. Heat also determines how memories enter the conversation: hot memories get injected in full, warm ones as summaries, cold ones stay quiet.
+Every memory has a "heat" score. Heat drops over time and comes back up each time the memory is used. Memories with strong emotion attached cool more slowly.
 
-### 🌙 Sleeps and wakes up smarter
+Forgetting happens gradually. Each night, older memories are "softened": details blur while the key points stay. If a softened memory is used in conversation again, it is kept for another 30 days. Only memories actually written into the conversation count as used. In the end, only the ones that are both cold and old are cleaned up, in order of heat.
 
-Dream simulates how the human brain consolidates memories during sleep. It works in three layers: first cleans up outdated and duplicate fragments, then merges related fragments into coherent "memory scenes", and finally infers things you never explicitly said but your AI should understand. You can trigger it manually, or let the system decide when it's time to sleep. And dreams aren't forgotten on waking — consolidated scenes carry vector indexes, so when a related topic comes up during the day, they get found and flow back into the conversation. Sleep's output returns to waking life. That's what consolidation is for.
+Heat also decides how a memory enters the conversation: hot ones in full, warm ones as a summary, cold ones not at all.
+
+### 🌙 Sleeps and wakes up knowing you better
+
+Dream does what sleep does for human memory, in three steps:
+
+1. Clear out fragments that are outdated or duplicated
+2. Merge related fragments into complete "memory scenes"
+3. Infer from those scenes things you never said outright but the AI should know
+
+You can send it to sleep by hand or let it decide for itself. The scenes it produces carry vector indexes, so they are found again when a related topic comes up and flow back into the conversation.
 
 ### 📅 Recent is vivid, distant is hazy
 
-The calendar system auto-compresses chat history into hierarchical summaries: day → week → month → quarter → year. When injecting into conversation, recent days get full detail, last week gets abbreviated, older periods get high-level overviews. Just like how you recall the past — you know what you ate yesterday, but last month is mostly outlines.
+The calendar compresses chat history into summaries level by level: day, week, month, quarter, year. When they are added to a conversation, the last few days appear in full, last week in a shortened form, and anything older as an overview.
 
-### 🧩 Contradictions update, important things stick
+### 🧩 Contradictions update, important things stay
 
-When a new memory conflicts with an old one (you changed jobs, moved cities), the system auto-invalidates the outdated version. Memories you lock by hand are sacred — they never decay, never retire, never auto-delete. Machine-locked memories (auto-locks and Dream promotions) have an exit path instead: if nobody asks about them for 90 days, they get demoted from "permanent" back to high-importance regular memories (reversible, never deleted), freeing precious injection space for what's actually alive.
+When a new memory conflicts with an old one (you changed jobs, you moved), the old one is invalidated automatically.
 
-### ⚡ Budget and context aware
+Memories you lock by hand are kept for good: they don't decay, don't retire, and are never cleaned up automatically.
 
-All static content (persona, profile, locked memories, calendar summaries) is ordered first in the prompt to hit cache, dynamic content (search results, drowsiness hints) comes after. This injection order can save up to 90% on API input costs. Combined with calendar compression and heat-tiered injection, even months of memories won't overflow your context window.
+Memories the system locks on its own have a way out. If one goes unused for 90 days, it is demoted from "permanent" back to an ordinary high-importance memory. This is reversible and deletes nothing; it only gives the injection slot to something still in use.
 
-### 🔌 Not just OpenAI — direct Anthropic too
+### ⚡ Saves money and context
 
-Most AI memory solutions only work with OpenAI-format APIs. kiwi-mem also supports Anthropic's native format — if you have an Anthropic API key, you can connect directly without a relay or proxy. Just select "Anthropic native" when adding a provider in the admin panel, and kiwi-mem handles all format differences, including streaming and tool use.
+Content that rarely changes (persona, profile, locked memories, calendar summaries) goes at the front of the prompt, where it can hit the cache. Content that changes every turn (search results, drowsiness hints) goes after it. In this order, API input cost can drop by up to 90%.
 
-> ⚠️ Anthropic native format must be configured through the admin panel (select "Anthropic native" when adding a provider). Environment variable configuration only works with OpenAI-compatible providers.
+Together with calendar compression and heat tiers, a month of memories still won't fill the context window.
 
-### 🧰 Only the tools you need, when you need them
+### 🔌 OpenAI format and Anthropic native format
 
-kiwi-mem has 20+ built-in tools in 7 categories (memory, calendar, Dream, profile, search, conversation, reminders). Loading all of them into every conversation wastes hundreds of tokens on tool descriptions the model won't even use.
+Many memory tools only support OpenAI-format APIs. If you have an API key from Anthropic directly, kiwi-mem can connect to it without a relay in between. Choose "Anthropic 格式" (Anthropic format) when adding a provider in the admin panel; kiwi-mem handles the format differences, including streaming and tool calls.
 
-The Tool Drawer takes a smarter approach: for each message, it quickly figures out which tools you might need and only loads those. The rest stay in the drawer. Like a chef who doesn't put every spice on the counter — just the ones they need right now.
+> ⚠️ Anthropic native format can only be configured in the admin panel's provider settings. Configuration through environment variables supports OpenAI-compatible format only.
 
-Off by default. Turn it on in the admin panel under Config if you want it.
+### 🧰 Tool Drawer: take out only what you need
 
-### 🔒 A shared base with private project layers
+kiwi-mem has more than 20 built-in tools, including memory search, calendar queries, reminders, and web search. Sending every tool description to the model on every turn costs several hundred tokens for the descriptions alone.
 
-If you use projects to separate contexts (work, daily life, fiction), global memories, calendar pages, and Dream scenes form a shared base for every chat. Each project adds a private layer of instructions, files, project memories, and project conversations. Private project content never flows into global chats or another project.
+With the Tool Drawer on, the system first works out which categories of tools your message is likely to need and hands only those to the model. The rest stay in the drawer.
 
-No setup needed — isolation is automatic.
+It is off by default. Turn it on from the "🛠️ 工具抽屉" (Tool Drawer) page in the admin panel.
 
-Projects are supplied and used by clients that support them. The admin panel only shows the Projects page when at least one project exists; direct access through `#/projects` remains available for creating, editing, and deleting projects.
+### 🔒 Projects stay separate
+
+If you use projects to keep different contexts apart (work, daily life, a novel), memory is layered like this:
+
+- Global memories, the calendar, and Dream are a base shared by every chat
+- Each project adds its own layer on top: project instructions, files, project memories, project conversations
+- Project content never flows into the global layer or into another project
+
+Isolation is automatic. There is nothing to set up.
+
+Projects are created and used by clients that support them. The admin panel shows the Projects page only when projects exist; `#/projects` remains directly available for creating, editing, and deleting them.
 
 ---
 
 ## Who is it for
 
-kiwi-mem is designed to **remember a person** — your habits, preferences, emotions, experiences, growth. It's not an enterprise knowledge base, not a document retrieval system, not a knowledge graph.
+kiwi-mem is good at **remembering one person**: your habits, preferences, moods, experiences, and how they change over time.
 
-It works best for:
+It is not an enterprise knowledge base. It does not do document retrieval or build knowledge graphs.
 
-🏠 **Life assistant** — Remembers your dietary habits, health conditions, schedule preferences. Gets better the longer you use it.
+Where it fits:
 
-🩶 **Long-term companion** — Emotional support, daily conversation, deep relationships. Your AI actually "knows you" instead of starting fresh every time.
-
-📖 **Creative partner** — Serialized fiction, worldbuilding, roleplay. All settings, plot threads, and character arcs stay in memory.
-
-🎓 **Learning tutor** — Tracks your progress, weak spots, and past questions. Tutoring gets more targeted over time.
+- 🏠 **Life assistant**: remembers your diet, health, and schedule preferences, and fits your rhythm better the longer you use it
+- 🩶 **Long-term companion**: everyday talk, emotional support, a lasting relationship, without introducing yourself again each time
+- 📖 **Creative partner**: serialized fiction, world-building, role-play, with settings and plot threads remembered
+- 🎓 **Study tutor**: remembers how far you've got, where you're weak, and what you've asked
 
 ---
 
@@ -215,7 +234,7 @@ Then open `http://localhost:8080/admin`. On first visit a three-step wizard walk
 
 2.0 is postponed until maintenance resumes and has no schedule. You can register the addresses below ahead of time or wait until then.
 
-1.7.0 previews registration without enabling access controls. Configure `MCP_ALLOWED_HOSTS` for domain-based MCP access and `MCP_ALLOWED_ORIGINS` for browser clients before 2.0. Compose users must run `docker compose up -d --build`. On Zeabur, hosts may reference `${ZEABUR_WEB_DOMAIN}`; Auto Deploy bypasses the updater. See [UPGRADING](docs/UPGRADING.md) for limitations and examples.
+1.7.0 previews registration without enabling access controls. Configure `MCP_ALLOWED_HOSTS` for domain-based MCP access and `MCP_ALLOWED_ORIGINS` for browser clients before 2.0. Compose users must run `docker compose up -d --build`. On a hosting platform, register the domain the platform gives you; platform auto-deploy bypasses the updater. See [UPGRADING](docs/UPGRADING.md) for limitations and examples.
 
 Once deployed, keeping up requires no technical knowledge, and nothing is lost.
 
@@ -261,7 +280,9 @@ Two limits worth knowing before you decide whether to automate updates:
 
 > ⚠️ Also: don't hand-edit tracked files (`main.py`, `docker-compose.yml`, …). The script stops and warns you instead of silently overwriting them. Configure through `.env` or the admin panel instead.
 
-**On Zeabur or similar platforms:** skip the script — enable Auto Deploy in the project settings and every push redeploys automatically. Note this is equivalent to automatic updates, so the caution above applies: for a server other people rely on, or while large changes are landing on main, leave Auto Deploy off and redeploy manually when you're ready.
+**On a hosting platform:** skip the script. Enable auto-deploy in the project settings and every push redeploys automatically. This is equivalent to automatic updates, so the caution above applies: for a server other people rely on, or while large changes are landing on main, leave auto-deploy off and redeploy manually when you're ready.
+
+> ⚠️ **This README used to recommend Zeabur.** Zeabur has [announced that it is shutting down](https://zeabur.com/blogs/zeabur-is-shutting-down); according to its announcement, all servers and clusters will be closed by December 31, 2026. If you still run kiwi-mem there, export a backup ("💾 备份与数据" in the admin panel) and migrate as soon as you can. Zeabur's [security incident follow-up](https://zeabur.com/blogs/october-2026-security-incident-follow-up) also advises rotating any secrets that were stored on the platform, including API keys set as environment variables.
 
 **If you forked the repo:** a fork is *your own* copy and does not follow upstream on its own, so updates
 arrive in two hops — click **Sync fork** on GitHub first, and only then can your server pull them.
@@ -665,30 +686,30 @@ kiwi-mem/
 ## FAQ
 
 **Q: Do I need to know how to code?**
-A: No. Docker one-click deploy, admin panel for everything. The creator of this project doesn't write code herself.
+A: No. You can deploy by copying the commands above, and everything after that is done in the web admin panel. The person who started this project doesn't write code herself.
 
 **Q: Which LLMs are supported?**
-A: Two ways to connect. Most providers (OpenRouter, OpenAI, DeepSeek, Ollama, etc.) use OpenAI-compatible format. Anthropic can connect directly via native API — no relay needed. Choose the format when adding a provider in the admin panel.
+A: Most providers (OpenRouter, OpenAI, DeepSeek, Ollama, and others) connect through the OpenAI-compatible format. Anthropic can be reached directly through its official API, with no relay. Pick the matching format when you add a provider in the admin panel.
 
 **Q: Will memories grow forever?**
-A: No. The heat system naturally phases out cold memories, Dream consolidates fragments, calendar compression handles long-term content, and injection has a configurable cap. These mechanisms together keep memory size manageable.
+A: No. Cold memories are cleaned up, Dream merges fragments, the calendar compresses older content, and the number of memories injected per turn is capped.
 
 **Q: How much does Dream cost?**
-A: About $0.005–0.02 per run with Claude Haiku.
+A: It depends on the model you choose and how much memory there is. With a small Haiku-class model, a run costs around a cent or less.
 
 **Q: Is the project still maintained?**
 A: Maintenance is paused from December 2026 and expected to resume in spring 2027. The current release keeps working; see [Maintenance status](#maintenance-status).
 
 **Q: Is this suitable for a work knowledge base?**
-A: Not really. kiwi-mem is designed to remember a person — their life, emotions, habits, and experiences — not to store and retrieve document knowledge. If you need enterprise knowledge management or document RAG, there are better-suited tools.
+A: Not really. kiwi-mem is designed to remember one person's life, habits, and experiences, and is not optimized for document retrieval. Enterprise knowledge bases and document RAG are better served by tools built for that.
 
 ---
 
 ## How this project came to be
 
-kiwi-mem was born from a real need: I wanted my AI to remember me.
+It started simply: I wanted my AI to remember me.
 
-Every feature — from memory heat to Dream consolidation, from calendar compression to contradiction detection — came from a real problem encountered in daily use, then designed, built, and refined through conversation. Product direction driven by [Lucie](https://github.com/LucieEveille), code written by [Claude](https://claude.ai) (Anthropic) — a genuine human-AI collaboration from start to finish.
+Every feature here (heat, Dream, the calendar, contradiction detection) came from a problem I ran into while using it, and was designed, built, and reworked in conversation with an AI. Product direction is set by [Lucie](https://github.com/LucieEveille); the code is written by [Claude](https://claude.ai) (Anthropic).
 
 ---
 
