@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.0 — Unreleased (2026-09)
+## 1.7.0 — 2026-09-10
 
 - 修补 FastAPI / Starlette 依赖，保留 MCP、httpx、uvicorn 基线。
 - MCP 登记预告、无地址值的观察数据和只读状态口；不改变访问行为。
