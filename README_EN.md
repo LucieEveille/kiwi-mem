@@ -62,7 +62,7 @@ kiwi-mem has three goals.
 
 **Reduce dependence on closed platforms.** A closed platform's rules, models, and services can change or be discontinued, and users have no say in those decisions. With the memory layer separated out and self-hosted, the memories already built up are kept when the model or provider changes.
 
-**Fit AI companionship and lightweight work.** These interactions run over long periods, cover scattered topics, and depend on a continuing understanding of one person. kiwi-mem's memory mechanisms are designed around that kind of use, not around enterprise knowledge bases or document retrieval.
+**Fit AI companionship and everyday collaboration.** Everyday collaboration here means things you do together with an AI over time: reading, writing, managing your health, keeping track of and running your life. These run over long periods, cover scattered topics, and depend on the AI's continuing understanding of one person. kiwi-mem's memory mechanisms are designed around that kind of use. Coding, processing large amounts of data, and systematic research are outside what it is designed for, as are enterprise knowledge bases and document retrieval.
 
 ---
 
@@ -138,7 +138,7 @@ Projects are created and used by clients that support them. The admin panel show
 
 kiwi-mem is good at **remembering one person**: your habits, preferences, moods, experiences, and how they change over time.
 
-It is not an enterprise knowledge base. It does not do document retrieval or build knowledge graphs.
+It is not an enterprise knowledge base. It does not do document retrieval or build knowledge graphs. It is also of little help with coding, processing large amounts of data, or systematic research.
 
 Where it fits:
 
