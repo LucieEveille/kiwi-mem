@@ -9,3 +9,4 @@ pypdf>=4.0.0
 python-docx>=1.1.0
 openpyxl>=3.1.0
 jieba>=0.42.1
+pydantic==2.13.5

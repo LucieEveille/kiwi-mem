@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 固定 `pydantic==2.13.5`。pydantic 2.14 移除了 `mcp==1.12.4` 依赖的内部接口，未固定时全新安装或 `--build` 重建的服务会在启动时报 `ImportError: cannot import name 'eval_type_backport'`。
+
 ## 1.7.0 — 2026-09-10
 
 - 修补 FastAPI / Starlette 依赖，保留 MCP、httpx、uvicorn 基线。
