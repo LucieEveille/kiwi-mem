@@ -4,6 +4,30 @@
 
 [中文版 →](README.md)
 
+> ⏸️ **Maintenance paused**: on hold since December 2026, expected to resume in spring 2027. The current release, **v1.7.0**, remains fully usable. See [Maintenance status](#maintenance-status) below.
+
+---
+
+## Maintenance status
+
+kiwi-mem has been on a maintenance pause since **December 2026** and is expected to resume in **spring 2027**. The maintainer is taking a break; the project has not been abandoned.
+
+What to expect during the pause:
+
+- **The current release keeps working.** The latest version is [v1.7.0](https://github.com/LucieEveille/kiwi-mem/releases/tag/v1.7.0), released 2026-09-10. kiwi-mem is self-hosted, so your memories and configuration live on your own server and an existing deployment is unaffected.
+- **No new features and no routine updates.** `scripts/update.sh` and automatic updates will keep reporting that you are up to date. That is expected.
+- **Critical issues may still be fixed, with no guaranteed response time.** This covers security vulnerabilities and data-loss bugs only; everything else waits until maintenance resumes.
+- **Issues and PRs are still open, but may go unanswered.** Helping each other in the issue tracker is welcome.
+- **2.0 is postponed until after the pause, with no schedule.** This includes the previously announced MCP address registration.
+- **Forks are welcome.** The project is AGPL-3.0-or-later; see [License](#license).
+
+Two things will not change during the pause, so please know them before exposing a deployment to the Internet:
+
+- kiwi-mem has **no built-in authentication**. A public deployment needs a protection layer you add yourself (Cloudflare Access, reverse-proxy Basic Auth, an IP allowlist). See [What's next](#whats-next).
+- 1.7.0 carries a documented [temporary risk exception](docs/UPGRADING.md#170-限时风险例外) for an MCP dependency, originally due to be lifted with 2.0. With 2.0 postponed, the exception stays in place for the duration of the pause. Five further security advisories for that dependency have been published since 1.7.0 shipped; they are outside the documented exception and are likewise unaddressed during the pause ([details](docs/UPGRADING.md#170-之后新公布的-mcp-依赖公告2026-12-03-记录待处理)). Assess this yourself before exposing the MCP endpoints (`/memory/mcp`, `/calendar/mcp`) to the Internet or connecting external MCP servers you do not control.
+
+This section will be updated, and a new release published, when maintenance resumes.
+
 ---
 
 ## What it does
@@ -150,11 +174,15 @@ Visit `http://localhost:8080` — if you see `{"status":"running"}`, you're good
 
 ### Staying up to date
 
+> ⏸️ The project is on a [maintenance pause](#maintenance-status), expected to resume in spring 2027. New versions are unlikely during the pause; the update instructions below apply as usual once it ends.
+
 #### 2.0 notice
+
+2.0 is postponed until maintenance resumes and has no schedule. You can register the addresses below ahead of time or wait until then.
 
 1.7.0 previews registration without enabling access controls. Configure `MCP_ALLOWED_HOSTS` for domain-based MCP access and `MCP_ALLOWED_ORIGINS` for browser clients before 2.0. Compose users must run `docker compose up -d --build`. On Zeabur, hosts may reference `${ZEABUR_WEB_DOMAIN}`; Auto Deploy bypasses the updater. See [UPGRADING](docs/UPGRADING.md) for limitations and examples.
 
-kiwi-mem ships updates regularly. Once deployed, keeping up requires no technical knowledge, and nothing is lost.
+Once deployed, keeping up requires no technical knowledge, and nothing is lost.
 
 This assumes you cloned upstream directly, as in the quick start — the script then pulls new code straight
 from upstream and you never touch GitHub. (**Already forked?** See the last subsection here; two minutes to fix for good.)
@@ -321,13 +349,13 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 - Global memories, calendar pages, and Dream scenes are a shared base
 - Projects add private instructions, files, memories, and conversations on top
 - Private project content never flows into global chats or another project
+- No manual config needed — automatic on project creation
+- Projects are supplied and used by clients that support them; the admin panel only shows this page when projects exist, while `#/projects` remains directly available for creating, editing, and deleting projects
 
 ### 🧾 Read-only event-ledger audit
 - `python scripts/ledger_reconcile.py --json` checks the complete ledger in one consistent read-only snapshot
 - Historical rows are not backfilled; unknown-scope rows remain an archive and stay out of future readers
 - Output contains counts and bounded numeric row-ID samples only; see [`docs/event-ledger-scope-and-reconciliation.md`](docs/event-ledger-scope-and-reconciliation.md)
-- No manual config needed — automatic on project creation
-- Projects are supplied and used by clients that support them; the admin panel only shows this page when projects exist, while `#/projects` remains directly available for creating, editing, and deleting projects
 
 ### 🔧 Tools & extensions
 - MCP Server (20+ tools) + MCP Client
@@ -336,7 +364,7 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 
 ### 🛡️ Deployment & management
 - Web admin panel · cloud sync · backup/restore
-- Reminder system · Docker deploy
+- Reminder system · Docker deploy (no built-in authentication; protect public deployments yourself)
 
 </details>
 
@@ -480,15 +508,23 @@ kiwi-mem/
 ├── config.py                # Dynamic config (80+ parameters)
 ├── memory_extractor.py      # Memory extraction
 ├── daily_digest.py          # Daily digest + calendar hierarchy
+├── calendar_periods.py      # Calendar period boundaries
 ├── dream.py                 # Dream consolidation
 ├── anthropic_adapter.py     # Anthropic native format adapter
 ├── tool_drawer.py           # Tool Drawer (vector-routed on-demand loading)
 ├── mcp_server.py            # MCP Server
 ├── mcp_client.py            # MCP Client
+├── mcp_access.py            # MCP address registration (2.0 preview; 1.7.0 observes only)
 ├── web_search.py            # Web search
-├── admin-panel/index.html   # Web admin panel
+├── admin-panel/             # Web admin panel (index.html + css / js)
 ├── scripts/update.sh        # One-command updater (auto backup + rollback)
+├── scripts/test_*.py        # Regression tests and real-database behavior guards
+├── docs/UPGRADING.md        # Upgrade guide and 2.0 notice
+├── docs/Release Acceptance.md  # Release acceptance checklist
+├── CHANGELOG.md             # Changelog
+├── KNOWN_ISSUES.md          # Known issues
 ├── system_prompt.txt        # Default persona
+├── .env.example             # Config template
 ├── Dockerfile
 ├── docker-compose.yml
 └── LICENSE                  # AGPL-3.0-or-later
@@ -511,6 +547,9 @@ A: No. The heat system naturally phases out cold memories, Dream consolidates fr
 
 **Q: How much does Dream cost?**
 A: About $0.005–0.02 per run with Claude Haiku.
+
+**Q: Is the project still maintained?**
+A: Maintenance is paused from December 2026 and expected to resume in spring 2027. The current release keeps working; see [Maintenance status](#maintenance-status).
 
 **Q: Is this suitable for a work knowledge base?**
 A: Not really. kiwi-mem is designed to remember a person — their life, emotions, habits, and experiences — not to store and retrieve document knowledge. If you need enterprise knowledge management or document RAG, there are better-suited tools.

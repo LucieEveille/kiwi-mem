@@ -4,6 +4,30 @@
 
 [English Version →](README_EN.md)
 
+> ⏸️ **维护暂停中**：2026 年 12 月起暂停维护，预计 2027 年春天恢复。当前版本 **v1.7.0** 可以照常部署和使用，详见下方[维护状态](#维护状态)。
+
+---
+
+## 维护状态
+
+kiwi-mem 从 **2026 年 12 月**起暂停维护，预计 **2027 年春天**恢复。维护者需要休息一段时间，项目没有被放弃。
+
+暂停期间你可以期待什么：
+
+- **现有版本照常可用。** 最新版本是 [v1.7.0](https://github.com/LucieEveille/kiwi-mem/releases/tag/v1.7.0)（2026-09-10 发布）。kiwi-mem 是自托管的，记忆和配置都在你自己的服务器上，暂停维护不会让已经部署好的服务停摆。
+- **没有新功能，也没有常规更新。** `scripts/update.sh` 和自动更新会一直显示"已经是最新版"，这是正常的。
+- **严重问题仍可能修复，但不保证时效。** 范围只限安全漏洞和会丢数据的 bug，其余问题留到恢复之后。
+- **Issue 和 PR 可以照常提，不保证回复。** 欢迎在 Issue 里互相帮忙。
+- **2.0 顺延到恢复之后，目前没有时间表。** 包括原先预告的 MCP 访问地址登记。
+- **想自己继续改的话，欢迎 fork。** 本项目是 AGPL-3.0-or-later，许可证条款见[文末](#许可证)。
+
+暂停期间这两件事不会有变化，公网部署前请先了解：
+
+- kiwi-mem **没有内建鉴权**，暴露在公网的服务需要你自己加一层保护（Cloudflare Access、反向代理 Basic Auth、IP 白名单等），见[第二步](#第二步安装-kiwi-mem)的说明。
+- 1.7.0 登记了一项 MCP 依赖的[限时风险例外](docs/UPGRADING.md#170-限时风险例外)，原计划随 2.0 解除。2.0 顺延后，这项例外在暂停期间持续存在。1.7.0 发布之后，该依赖又有五条新的安全公告公布，它们不在这项例外的登记范围内，暂停期间同样没有处理，[留到恢复维护后解决](docs/UPGRADING.md#170-之后新公布的-mcp-依赖公告2026-12-03-记录待处理)。把 MCP 端点（`/memory/mcp`、`/calendar/mcp`）暴露到公网、或接入不受自己控制的外部 MCP 服务器之前，请自行评估。
+
+恢复维护时会更新本节，并发布新的 Release。
+
 ---
 
 ## 它做了什么
@@ -274,13 +298,17 @@ https://你的域名/admin
 
 ### 第六步：以后怎么跟上新版本
 
+> ⏸️ 项目目前[暂停维护](#维护状态)，预计 2027 年春天恢复。暂停期间一般不会有新版本，本节的更新方法在恢复后照常适用。
+
 #### 2.0 预告：MCP 访问地址登记
+
+2.0 已顺延到恢复维护之后，目前没有时间表；下面的登记可以提前做，也可以等恢复后再做。
 
 1.7.0 仅预告，不启用访问保护。用域名连接 MCP 的用户请预配 `MCP_ALLOWED_HOSTS`，浏览器客户端另配 `MCP_ALLOWED_ORIGINS`。
 Compose 用户修改 .env 后须 `docker compose up -d --build`；Zeabur 可引用 `${ZEABUR_WEB_DOMAIN}`。
 更新预检的适用范围、临时域名与登记示例见 [升级指南](docs/UPGRADING.md)。
 
-kiwi-mem 一直在更新。部署好之后，跟上最新版**不需要懂技术，也不会丢记忆**。
+部署好之后，跟上最新版**不需要懂技术，也不会丢记忆**。
 
 前提是第二步那样直接 `git clone` 原库部署的——脚本会从原库拉最新代码，你不用管 GitHub 那边。
 （**如果你之前 fork 过**，先看本节最后一小节，两分钟改完就一劳永逸。）
@@ -509,13 +537,13 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 - 全局记忆、日历与 Dream 是所有聊天共享的底座
 - 项目在底座上叠加项目指令、文件、项目记忆与项目对话等私有层
 - 项目私有内容不会流向全局或其他项目；已删或未验证项目只读共享底座
+- 无需手动配置，创建项目后自动生效
+- 项目由支持它的客户端传入和使用；管理面板仅在已有项目时显示该页，直达 `#/projects` 仍可增删改
 
 ### 🧾 事件账本只读体检
 - `python scripts/ledger_reconcile.py --json` 在同一个只读一致快照里核对全量账本
 - 历史账本行不回填；未知归属行保留为历史档，不进入后续新读路径
 - 命令只返回计数与有限的数字行 ID 样本，详见 [`docs/event-ledger-scope-and-reconciliation.md`](docs/event-ledger-scope-and-reconciliation.md)
-- 无需手动配置，创建项目后自动生效
-- 项目由支持它的客户端传入和使用；管理面板仅在已有项目时显示该页，直达 `#/projects` 仍可增删改
 
 ### 🔧 工具与扩展
 - MCP Server（20+ 工具）+ MCP Client
@@ -524,7 +552,7 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 
 ### 🛡️ 部署与管理
 - Web 管理面板 · 云端同步 · 数据备份/恢复
-- 提醒系统 · Admin 认证 · Docker 部署
+- 提醒系统 · Docker 部署（无内建鉴权，公网部署需自行加保护）
 
 </details>
 
@@ -535,7 +563,9 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 <details>
 <summary>点击展开</summary>
 
-### 必填
+### 纯 `.env` 部署时必填
+
+在管理面板里配供应商（推荐）的话，这两项可以留空。
 
 | 变量 | 说明 | 示例 |
 |---|---|---|
@@ -552,8 +582,8 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 | `PORT` | 端口 | `8080` |
 | `MAX_MEMORIES_INJECT` | 每次注入最大记忆条数 | `15` |
 | `MEMORY_EXTRACT_INTERVAL` | 提取间隔（轮） | `3` |
-| `MCP_ALLOWED_HOSTS` | 空 | MCP 2.0 域名登记，多个逗号分隔；1.7.0 仅预告 |
-| `MCP_ALLOWED_ORIGINS` | 空 | 浏览器类 MCP 客户端的完整 Origin 登记 |
+| `MCP_ALLOWED_HOSTS` | MCP 2.0 域名登记，多个逗号分隔；1.7.0 仅预告 | 空 |
+| `MCP_ALLOWED_ORIGINS` | 浏览器类 MCP 客户端的完整 Origin 登记 | 空 |
 | `CORS_ORIGINS` | 前端域名白名单 | `http://localhost:5173` |
 | `JIEBA_CUSTOM_WORDS` | jieba 自定义词汇 | 空 |
 | `CLEANUP_HEAT_THRESHOLD` | 清理低热度阈值 | `0.15` |
@@ -670,15 +700,23 @@ kiwi-mem/
 ├── config.py                # 动态配置（80+ 参数）
 ├── memory_extractor.py      # 记忆提取
 ├── daily_digest.py          # 每日整理 + 日历层级
+├── calendar_periods.py      # 日历周期边界计算
 ├── dream.py                 # Dream 睡眠整合
 ├── anthropic_adapter.py     # Anthropic 原生格式适配器
 ├── tool_drawer.py           # 工具抽屉（向量路由按需加载）
 ├── mcp_server.py            # MCP Server
 ├── mcp_client.py            # MCP Client
+├── mcp_access.py            # MCP 访问地址登记（2.0 预告，1.7.0 只观察不拦截）
 ├── web_search.py            # 联网搜索
-├── admin-panel/index.html   # Web 管理面板
+├── admin-panel/             # Web 管理面板（index.html + css / js）
 ├── scripts/update.sh        # 一键更新脚本（自动备份 + 失败回滚）
+├── scripts/test_*.py        # 回归测试与真库行为守卫
+├── docs/UPGRADING.md        # 升级指南与 2.0 预告
+├── docs/Release Acceptance.md  # 发布验收清单
+├── CHANGELOG.md             # 更新日志
+├── KNOWN_ISSUES.md          # 已知问题登记
 ├── system_prompt.txt        # 默认人设
+├── .env.example             # 配置文件模板
 ├── Dockerfile
 ├── docker-compose.yml
 └── LICENSE                  # AGPL-3.0-or-later
@@ -704,6 +742,9 @@ A: 用 Claude Haiku 大约 ¥0.01–0.03 一次。
 
 **Q: 部署好之后怎么跟上新版本？会丢记忆吗？**
 A: 跑 `bash scripts/update.sh`，它会先列出这次有哪些更新、你确认后再动手。记忆、配置、供应商设置都不会丢，数据库表结构会自动升级，更新前还会自动备份、失败自动回滚。想让它每天自己更新也可以（`--install-cron`），但先看一下[第六步](#第六步以后怎么跟上新版本)里的适用场景。
+
+**Q: 项目还在维护吗？**
+A: 2026 年 12 月起暂停维护，预计 2027 年春天恢复。现有版本照常可用，详见[维护状态](#维护状态)。
 
 **Q: 适合用来做工作知识库吗？**
 A: 不太适合。kiwi-mem 擅长的是记住一个人的生活、情感、习惯和经历，而不是存储和检索文档知识。如果你需要企业知识库或文档 RAG，有更合适的工具。
