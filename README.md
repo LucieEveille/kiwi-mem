@@ -1,8 +1,33 @@
-# 🥝 kiwi-mem
+<h1 align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.png">
+  <img src="docs/assets/hero-zh-light.png" alt="kiwi-mem：大多数 AI 记忆系统是数据库。kiwi-mem 是一颗大脑。" width="100%">
+</picture>
+</h1>
 
-**大多数 AI 记忆系统是数据库。kiwi-mem 是一颗大脑。**
+<p align="center">
+  <a href="https://github.com/LucieEveille/kiwi-mem/releases"><img src="https://img.shields.io/github/v/release/LucieEveille/kiwi-mem?color=4ade80&label=release" alt="release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4ade80" alt="license"></a>
+  <img src="https://img.shields.io/badge/python-3.12-3776ab" alt="python 3.12">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-336791" alt="PostgreSQL 16">
+  <img src="https://img.shields.io/badge/维护-暂停中%20·%202027%20春恢复-f59e0b" alt="maintenance paused">
+  <a href="https://github.com/LucieEveille/kiwi-mem/stargazers"><img src="https://img.shields.io/github/stars/LucieEveille/kiwi-mem?style=flat&color=fbbf24" alt="stars"></a>
+</p>
 
-[English Version →](README_EN.md)
+<p align="center">
+  <b>简体中文</b> · <a href="README_EN.md">English</a>
+</p>
+
+<p align="center">
+  <a href="#它做了什么">它做了什么</a> ·
+  <a href="#记忆怎样像人脑一样运转">工作原理</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#完整功能列表">功能列表</a> ·
+  <a href="#环境变量">配置</a> ·
+  <a href="#api-端点">API</a> ·
+  <a href="docs/UPGRADING.md">升级指南</a> ·
+  <a href="CHANGELOG.md">更新日志</a>
+</p>
 
 > ⏸️ **维护暂停中**：2026 年 12 月起暂停维护，预计 2027 年春天恢复。当前版本 **v1.7.0** 可以照常部署和使用，详见下方[维护状态](#维护状态)。
 
@@ -40,9 +65,14 @@ kiwi-mem 让你的 AI 拥有像人脑一样运转的长期记忆。
 
 技术上，它是一个轻量级转发网关，插在你和大模型之间，同时兼容 OpenAI 格式和 Anthropic 原生格式的 LLM 服务商。Docker 一键部署，管理面板里点点就能配。
 
-**技术栈**：Python / FastAPI · PostgreSQL + pgvector · Docker · AGPL-3.0-or-later 开源
+**技术栈**：Python 3.12 / FastAPI · PostgreSQL 16 · Docker · AGPL-3.0-or-later 开源
 
-![功能全景](docs/feature-overview.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-zh-dark.png">
+  <img src="docs/assets/features-zh-light.png" alt="kiwi-mem 功能全景" width="100%">
+</picture>
+</p>
 
 ---
 
@@ -193,13 +223,9 @@ cp .env.example .env
 nano .env
 ```
 
-配置文件里大部分都有合理默认值，**通常一行都不用改就能启动**（供应商在管理面板里配即可）：
+配置文件里都有合理默认值，**通常一行都不用改就能启动**。里面的 `API_KEY=sk-your-api-key-here` 是占位符，放着不管也没关系：推荐的做法是启动后在管理面板里配供应商（见[第四步](#第四步在管理面板里配-ai-供应商)），面板里配了供应商之后就不会用到这一行。
 
-```
-# 【可选】如果你不用管理面板配供应商，可以在这里填 AI 服务的 API Key
-# 如果你打算在管理面板里配（推荐），这行留空就行
-API_KEY=
-```
+只有当你完全不想用管理面板时，才需要在这里填真实的 `API_KEY` 和 `API_BASE_URL`，而且这种方式只支持 OpenAI 兼容格式。
 
 > 🔓 **kiwi-mem 不带访问密码。** 网关和管理面板默认不需要任何登录口令——这样最省心，不会再有人卡在 401。代价是：**任何知道你网关地址的人都能访问全部 API。** 如果服务暴露在公网，请用 Cloudflare Access、反向代理的 Basic Auth、IP 白名单等手段保护整个服务，尤其是 `/admin`、会导出完整配置（可能含 API Key）的 `/sync/export`，以及会恢复完整配置的 `/sync/import-backup`。这些端点目前没有内建鉴权。
 
@@ -213,7 +239,7 @@ docker compose up -d
 curl http://localhost:8080
 ```
 
-返回 `{"status":"running"}` 就说明 kiwi-mem 在跑了 🎉
+返回的内容里有 `"status":"running"` 就说明 kiwi-mem 在跑了 🎉
 
 > 🔁 **以后怎么更新到新版本？** 见 [第六步](#第六步以后怎么跟上新版本)——一条命令搞定，会先告诉你有哪些更新再动手。
 > 如果你不用那个脚本、自己手动更新，**一定要记得加 `--build`**：
@@ -265,19 +291,24 @@ https://你的域名/admin
 ```
 （如果还没配域名，电脑上可以用 `http://服务器IP:8080/admin`）
 
-管理面板默认不需要密码，直接就能进。
+管理面板不需要密码，直接就能进。
 
-进入管理面板后：
+**第一次打开时会弹出一个三步向导**：添加供应商 → 勾选要用的模型 → 告诉你聊天软件里该填什么地址。跟着走完就配好了，每一步都可以跳过。
 
-1. 点左侧 **🔑 供应商** → 右上角 **添加**
-2. 填入你的 AI 中转站信息：
+如果跳过了向导，或者以后想再加一个供应商：
+
+1. 点左侧 **🔌 供应商与模型** → **添加供应商**
+2. 填入你的 AI 服务信息：
    - **名称**：随便起（比如"我的 OpenRouter"）
-   - **类型**：选 OpenAI（大部分中转站用这个格式）
-   - **API 地址**：你的中转站给你的地址（比如 `https://openrouter.ai/api/v1`）
-   - **API Key**：你的中转站 API Key
-3. 保存后点 **测试** → 如果显示"连接成功，获取到 X 个模型"就对了
+   - **格式**：大部分中转站选「OpenAI 格式」；直连 Anthropic 官方 API 选「Anthropic 格式」
+   - **API 地址**：服务商给你的地址（比如 `https://openrouter.ai/api/v1`）
+   - **API Key**：服务商给你的 Key
+3. 保存后点 **测试**，能拉到模型列表就对了
+4. 勾选你要用的模型并保存
 
-> ⚠️ **获取到 0 个模型？** 不一定是配错了——有些中转站不提供模型列表接口。你可以手动添加模型：点编辑 → 手动输入模型名称（比如 `claude-sonnet-4-20250514`）→ 保存。
+> ⚠️ **获取到 0 个模型？** 不一定是配错了——有些中转站不提供模型列表接口。这时用「手动输入模型」把模型名称填进去就行，名称以你的服务商文档为准。
+
+配完之后，左侧的 **📊 仪表盘** 会列出还没做完的配置项，可以照着它继续。
 
 ---
 
@@ -452,13 +483,15 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 
 **方式一：管理面板手动添加（推荐）**
 
-打开管理面板 `/admin` → 点击左侧 🧠 记忆 → 右上角 **+ 添加记忆** → 填写标题、内容和重要度 → 保存。
+打开管理面板 `/admin` → 点击左侧 **🧩 记忆碎片** → **添加记忆** → 填写标题、内容和重要度 → 保存。
 
 适合少量记忆，所见即所得。
 
 **方式二：批量导入**
 
-记忆导入功能重构中，将在后续版本以更智能的方式提供。
+从其他来源批量导入记忆的功能还没有提供。
+
+如果你要搬的是另一台 kiwi-mem 的数据，用管理面板的 **💾 备份与数据**：在旧服务上导出备份，在新服务上导入即可，对话、记忆、配置都会带过来。
 
 ---
 
@@ -475,7 +508,7 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 | 矛盾检测 | ✅ 新旧记忆冲突时自动失效旧的 | ❌ 无 |
 | 记忆锁定 | ✅ 重要记忆永不衰减 | ❌ 无 |
 | 用户画像 | ✅ 每日自动更新的结构化画像 | ❌ 无 |
-| Prompt Caching | ✅ 静态区在前命中缓存，省 90% 输入费用 | ❌ 无 |
+| Prompt Caching | ✅ 静态区在前命中缓存，输入费用最多省 90% | ❌ 无 |
 | 上下文控制 | ✅ 热度分层 + 日历压缩，不撑爆窗口 | ❌ 容易超限 |
 
 </details>
@@ -527,7 +560,7 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 
 ### 🧰 工具抽屉
 - 向量相似度判断每轮需要哪些工具，按需加载
-- 20+ 内部工具不再全量注入，省 token
+- 内部工具分成 7 类（记忆、日历、Dream、画像、搜索、对话、提醒），不再全量注入，省 token
 - 外部 MCP 推荐写入配置键 `mcp_servers`，开启抽屉后会自动纳入动态类别
 - `mcp_mode` 只管配置来源的外部抽屉：`off` 全部排除，`auto` 走向量/关键词加手动 pinned，`manual` 只保留手动 pinned
 - 请求 body 传入 `mcp_servers` 的旧路径仍保留，用于向后兼容第三方前端；它被视为显式传入，不受 `mcp_mode` 管控
@@ -546,13 +579,35 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 - 命令只返回计数与有限的数字行 ID 样本，详见 [`docs/event-ledger-scope-and-reconciliation.md`](docs/event-ledger-scope-and-reconciliation.md)
 
 ### 🔧 工具与扩展
-- MCP Server（20+ 工具）+ MCP Client
-- 7 引擎联网搜索
-- 上下文压缩、文件解析、思维链展示
+- MCP Server：记忆工具 6 个、日历与 Dream 工具 11 个
+- MCP Client：接入外部 MCP 服务器（Streamable HTTP / SSE）
+- 联网搜索 7 个引擎：Tavily、智谱、博查、Querit（API），Bing、Google、百度（页面解析）
+- 提醒：一次性与周期提醒，到点由 AI 主动提起
+- 文件解析（PDF、Word、Excel）、思维链展示
+
+### 🪟 长对话
+- 上下文压缩：对话太长时把前文总结成摘要，手动或自动触发
+- 无缝换窗：开新对话时自动带上前一个对话的概要与结尾原文
+- 对话搜索：按关键词搜索历史消息
 
 ### 🛡️ 部署与管理
-- Web 管理面板 · 云端同步 · 数据备份/恢复
-- 提醒系统 · Docker 部署（无内建鉴权，公网部署需自行加保护）
+- Docker Compose 一键部署，表结构启动时自动创建和升级
+- 一键更新脚本：更新前自动备份，起不来自动回滚
+- 云端同步：对话、项目、设置存在服务端，供支持的客户端多设备同步
+- 备份导出与恢复
+- 无内建鉴权，公网部署需自行加保护
+
+### 🖥️ 管理面板（`/admin`）
+首次打开有三步配置向导，共 18 个页面：
+
+| 分组 | 页面 |
+|---|---|
+| 概览 | 仪表盘 |
+| 接入配置 | 供应商与模型、联网搜索、工具抽屉 |
+| 人设与记忆 | 人设、用户画像、记忆碎片、碎片分类 |
+| 记忆机制 | 记忆机制、Dream、日历与整理、上下文压缩、无缝换窗、项目分隔 |
+| 运维与安全 | 网关与延迟、备份与数据、认证与安全 |
+| 系统 | 全部配置 |
 
 </details>
 
@@ -565,27 +620,42 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 
 ### 纯 `.env` 部署时必填
 
-在管理面板里配供应商（推荐）的话，这两项可以留空。
+在管理面板里配供应商（推荐）的话，这两项不用管。
 
 | 变量 | 说明 | 示例 |
 |---|---|---|
 | `API_KEY` | LLM API Key | `sk-or-v1-xxxx` |
-| `API_BASE_URL` | LLM API 地址 | `https://openrouter.ai/api/v1/chat/completions` |
+| `API_BASE_URL` | LLM API 地址（仅 OpenAI 兼容格式） | `https://openrouter.ai/api/v1/chat/completions` |
 
 ### 可选
+
+「默认值」一列写的是用 Docker Compose 部署时的实际取值。
 
 | 变量 | 说明 | 默认值 |
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL 连接串（Docker Compose 自动配置） | — |
+| `PORT` | 端口 | `8080` |
 | `MEMORY_ENABLED` | 记忆系统开关 | `true` |
 | `DEFAULT_MODEL` | 默认聊天模型 | `anthropic/claude-sonnet-4` |
-| `PORT` | 端口 | `8080` |
+| `MEMORY_MODEL` | 提取、整理、Dream 用的模型的兜底值 | `anthropic/claude-haiku-4` |
+| `EMBEDDING_MODEL` | 嵌入模型 | `openai/text-embedding-3-small` |
+| `MEMORY_API_KEY` / `MEMORY_API_BASE_URL` | 后台任务单独用的 Key 和地址，不填则跟随 `API_KEY` / `API_BASE_URL` | 空 |
 | `MAX_MEMORIES_INJECT` | 每次注入最大记忆条数 | `15` |
 | `MEMORY_EXTRACT_INTERVAL` | 提取间隔（轮） | `3` |
+| `CORS_ORIGINS` | 允许的前端来源，逗号分隔 | `*`（不经 Compose 直接运行时为 `http://localhost:5173,http://localhost:5174`） |
+| `JIEBA_CUSTOM_WORDS` | jieba 自定义词汇 | 空 |
+| `EXTRA_REFERER` / `EXTRA_TITLE` | 发给 OpenRouter 的标识头 | `https://kiwi-mem.local` / `kiwi-mem` |
 | `MCP_ALLOWED_HOSTS` | MCP 2.0 域名登记，多个逗号分隔；1.7.0 仅预告 | 空 |
 | `MCP_ALLOWED_ORIGINS` | 浏览器类 MCP 客户端的完整 Origin 登记 | 空 |
-| `CORS_ORIGINS` | 前端域名白名单 | `http://localhost:5173` |
-| `JIEBA_CUSTOM_WORDS` | jieba 自定义词汇 | 空 |
+
+### 也可以用环境变量设置的运行时参数
+
+这些参数平时在管理面板里改就行。读取优先级是 **数据库（面板里改过的）> 环境变量 > 代码默认值**。
+
+| 变量 | 说明 | 默认值 |
+|---|---|---|
+| `SEMANTIC_THRESHOLD` | 语义检索相似度阈值 | `0.25` |
+| `DEDUP_THRESHOLD` | 语义去重阈值 | `0.55` |
 | `CLEANUP_HEAT_THRESHOLD` | 清理低热度阈值 | `0.15` |
 | `AUTO_SOFTEN_ENABLED` | 自动软化开关 | `true` |
 | `AUTO_SOFTEN_DAILY_LIMIT` | 每日软化上限 | `10` |
@@ -598,15 +668,29 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 | `SCENE_INJECT_ENABLED` | MemScene 场景注入开关 | `true` |
 | `SCENE_INJECT_LIMIT` | 场景注入条数 | `2` |
 | `SCENE_INJECT_MIN_SIM` | 场景相似度阈值 | `0.5` |
+| `SEARCH_ENGINE` / `SEARCH_API_KEY` / `SEARCH_MAX_RESULTS` | 联网搜索引擎、Key、结果条数 | 空 / 空 / `5` |
 | `EXT_DRAWER_THRESHOLD` | 外部 MCP 抽屉相似度阈值 | `0.40` |
 | `EXT_DRAWER_MAX_OPEN` | 外部 MCP 抽屉同开上限 | `3` |
-| `mcp_servers` | 外部 MCP server JSON 数组（推荐在管理面板配置） | 空 |
+| `WEIGHT_SEMANTIC` / `WEIGHT_IMPORTANCE` / `WEIGHT_RECENCY` / `WEIGHT_HEAT` | 检索排序权重 | `0.5` / `0.15` / `0.1` / `0.25` |
+| `RRF_K` | RRF 融合常数 | `60` |
+
+### 只能在管理面板里改的配置键
+
+下面几项是数据库里的配置键，不是环境变量，在管理面板「工具抽屉」或「全部配置」里修改：
+
+| 配置键 | 说明 | 默认值 |
+|---|---|---|
+| `mcp_servers` | 外部 MCP server JSON 数组 | 空 |
 | `mcp_manual_ids` | 手动常驻展开的外部抽屉 ID / 名称 | 空 |
 | `mcp_mode` | 配置来源外部 MCP 模式（`off` / `auto` / `manual`） | `auto` |
 | `reminder_tools_enabled` | 提醒工具全局开关（传统模式与工具抽屉共用） | `true` |
 
+全部 87 项配置见管理面板的「⚙️ 全部配置」。
+
 </details>
 
+> 数据库说明：向量以文本 / JSON 形式存在普通列里，相似度在应用里计算，所以**普通的 PostgreSQL 16 就够用，不需要 pgvector 扩展**。Docker Compose 里用的 `pgvector/pgvector:pg16` 镜像只是沿用下来的选择。
+>
 > PostgreSQL 部署建议：可开启 `client_connection_check_interval = '30s'`，降低僵尸连接持锁导致启动迁移堵塞的概率。
 
 ---
@@ -614,51 +698,70 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 ## API 端点
 
 <details>
-<summary>点击展开完整端点列表（60+）</summary>
+<summary>点击展开端点概览（共 104 个路由 + 2 个 MCP 挂载点）</summary>
+
+完整列表以 `main.py` 里的路由定义为准。所有端点都没有内建鉴权。
 
 ### 核心
 | 路径 | 方法 | 说明 |
 |---|---|---|
 | `/` | GET | 健康检查 |
-| `/v1/chat/completions` | POST | 聊天转发 |
+| `/api/status` | GET | 兼容旧接口，等同于 `/` |
+| `/v1/chat/completions` | POST | 聊天转发（OpenAI 兼容） |
 | `/v1/models` | GET | 模型列表 |
+| `/v1/files/extract` | POST | 文件内容解析 |
+| `/auth/verify` | POST | 兼容旧客户端，恒返回「无需密码」 |
 
 ### 记忆
 | 路径 | 方法 | 说明 |
 |---|---|---|
 | `/debug/memories` | GET | 列表 / 搜索（`?q=`） |
-| `/debug/memories` | POST | 创建 |
+| `/debug/memories` | POST / DELETE | 创建 / 清空全部（需确认短语） |
 | `/debug/memories/{id}` | PUT / DELETE | 更新 / 删除 |
 | `/debug/memories/{id}/toggle-permanent` | POST | 锁定切换 |
 | `/debug/memories/batch-delete` | POST | 批量删除 |
 | `/debug/memories/batch-update` | POST | 批量更新 |
 | `/debug/memory-heat` | GET | 热度统计 |
+| `/admin/extract-now` | POST | 手动提取 |
+| `/admin/embedding-stats`、`/admin/migrate-embeddings` | GET | 向量状态与重建 |
+| `/admin/categories*` | GET / POST / PUT / DELETE | 记忆分类 |
+| `/search/messages` | GET | 搜索历史消息 |
 
 ### Dream
 | 路径 | 方法 | 说明 |
 |---|---|---|
-| `/dream/start` | POST | 开始 |
+| `/dream/start` | POST | 开始（流式返回过程） |
+| `/dream/start-detached` | POST | 开始（后台运行） |
 | `/dream/stop` | POST | 中止 |
 | `/dream/status` | GET | 状态 |
 | `/dream/history` | GET | 历史 |
 | `/dream/scenes` | GET | MemScene 列表 |
+| `/admin/dream/force-stop` | POST | 强制停止 |
+| `/admin/dream/{id}` | DELETE | 删除一次 Dream 记录 |
+| `/admin/scene/{id}` | PUT | 编辑场景 |
 
 ### 日历
 | 路径 | 方法 | 说明 |
 |---|---|---|
 | `/calendar/{date}` | GET | 按日期查询 |
 | `/calendar` | GET | 按范围查询 |
+| `/admin/calendar/{date}` | PUT / DELETE | 编辑 / 删除页面 |
 | `/admin/day-page` | GET | 生成日页面 |
-| `/admin/week-summary` | GET | 周总结 |
-| `/admin/month-summary` | GET | 月总结 |
 | `/admin/daily-digest` | GET | 每日整理 |
+| `/admin/week-summary`、`/admin/month-summary`、`/admin/quarter-summary`、`/admin/year-summary` | GET | 生成周 / 月 / 季 / 年总结 |
+| `/admin/update-profile-now` | POST | 立即更新用户画像 |
+| `/comments` | GET / POST | 页面评论 |
+| `/comments/{id}` | DELETE | 删除评论 |
 
-### 供应商
+### 供应商与模型
 | 路径 | 方法 | 说明 |
 |---|---|---|
 | `/admin/providers` | GET / POST | 列表 / 添加 |
 | `/admin/providers/{id}` | PUT / DELETE | 更新 / 删除 |
 | `/admin/test-provider/{id}` | POST | 一键测试连接 |
+| `/admin/providers/{id}/models` | GET | 从服务商拉取模型列表 |
+| `/admin/providers/{id}/saved-models` | GET / POST | 已保存的模型 |
+| `/admin/all-saved-models` | GET | 全部已保存模型 |
 | `/admin/credits` | GET | 余额查询 |
 
 ### 配置
@@ -668,21 +771,38 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 | `/admin/config` | GET | 所有配置 |
 | `/admin/config/{key}` | PUT | 修改配置 |
 | `/admin/system-prompt` | GET / PUT | 人设读写 |
-| `/admin/extract-now` | POST | 手动提取 |
+| `/admin/default-prompts`、`/admin/restore-prompt/{key}` | GET / POST | 查看 / 恢复默认提示词 |
+| `/admin/search-config`、`/admin/search-engines`、`/admin/search-test` | GET / PUT / POST | 联网搜索配置与测试 |
+| `/admin/mcp/list-tools`、`/admin/mcp/clear-cache` | POST | 外部 MCP 工具列表与缓存 |
+| `/admin/mcp-access-status` | GET | MCP 访问观察状态（只读） |
+| `/admin/compression-summary`、`/admin/compression-summaries` | POST / GET | 上下文压缩摘要 |
 
-### 数据
+### 同步与数据
 | 路径 | 方法 | 说明 |
 |---|---|---|
+| `/sync/capabilities` | GET | 服务端支持的同步能力 |
+| `/sync/conversations*` | GET / POST / PUT / PATCH / DELETE | 对话与消息 |
+| `/sync/projects*` | GET / POST / PUT / PATCH / DELETE | 项目 |
+| `/projects/{id}/files/{file_id}/process` | POST | 处理项目文件 |
+| `/sync/settings` | GET / PUT | 客户端设置 |
 | `/sync/export` | GET | 导出备份 |
 | `/sync/import-backup` | POST | 导入备份 |
-| `/sync/conversations` | GET | 对话列表 |
-| `/sync/projects` | GET | 项目列表 |
+| `/sync/import` | POST | 导入客户端本地数据 |
+| `/sync/reset` | DELETE | 重置数据 |
+
+### 提醒
+| 路径 | 方法 | 说明 |
+|---|---|---|
+| `/reminders` | GET / POST | 列表 / 创建 |
+| `/reminders/{id}` | PUT / DELETE | 更新 / 删除 |
+| `/reminders/due` | GET | 到期的提醒 |
+| `/reminders/{id}/fire` | POST | 标记已触发 |
 
 ### MCP
 | 端点 | 说明 |
 |---|---|
-| `/memory/mcp` | 记忆系统工具（6 个） |
-| `/calendar/mcp` | 日历系统工具（4+ 个） |
+| `/memory/mcp` | 记忆工具（6 个） |
+| `/calendar/mcp` | 日历与 Dream 工具（11 个） |
 
 </details>
 
@@ -697,7 +817,7 @@ GitHub 上那个 fork 留着不管就行，删不删都不影响服务器。
 kiwi-mem/
 ├── main.py                  # 网关核心
 ├── database.py              # 数据库（记忆 CRUD、RRF 检索、热度）
-├── config.py                # 动态配置（80+ 参数）
+├── config.py                # 动态配置（87 项参数）
 ├── memory_extractor.py      # 记忆提取
 ├── daily_digest.py          # 每日整理 + 日历层级
 ├── calendar_periods.py      # 日历周期边界计算
@@ -767,6 +887,10 @@ kiwi-mem 使用 [GNU Affero General Public License v3.0 or later](LICENSE)（AGP
 
 ---
 
-> *"记忆不是存储，是理解。"*
+<p align="center">
+  <i>"记忆不是存储，是理解。"</i>
+</p>
 
-*Built with love, for anyone who wants their AI to truly remember.*
+<p align="center">
+  <sub>Built with love, for anyone who wants their AI to truly remember. 🥝</sub>
+</p>
