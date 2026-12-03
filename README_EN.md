@@ -1,8 +1,33 @@
-# 🥝 kiwi-mem
+<h1 align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
+  <img src="docs/assets/hero-en-light.webp" alt="kiwi-mem: most AI memory systems are databases. kiwi-mem is a brain." width="100%">
+</picture>
+</h1>
 
-**Most AI memory systems are databases. kiwi-mem is a brain.**
+<p align="center">
+  <a href="https://github.com/LucieEveille/kiwi-mem/releases"><img src="https://img.shields.io/github/v/release/LucieEveille/kiwi-mem?color=4ade80&label=release" alt="release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4ade80" alt="license"></a>
+  <img src="https://img.shields.io/badge/python-3.12-3776ab" alt="python 3.12">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-336791" alt="PostgreSQL 16">
+  <img src="https://img.shields.io/badge/maintenance-paused%20·%20back%20spring%202027-f59e0b" alt="maintenance paused">
+  <a href="https://github.com/LucieEveille/kiwi-mem/stargazers"><img src="https://img.shields.io/github/stars/LucieEveille/kiwi-mem?style=flat&color=fbbf24" alt="stars"></a>
+</p>
 
-[中文版 →](README.md)
+<p align="center">
+  <a href="README.md">简体中文</a> · <b>English</b>
+</p>
+
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#how-memory-works-like-a-brain">How it works</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#full-feature-list">Features</a> ·
+  <a href="#environment-variables">Config</a> ·
+  <a href="#api-reference">API</a> ·
+  <a href="docs/UPGRADING.md">Upgrading</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
 > ⏸️ **Maintenance paused**: on hold since December 2026, expected to resume in spring 2027. The current release, **v1.7.0**, remains fully usable. See [Maintenance status](#maintenance-status) below.
 
@@ -40,9 +65,14 @@ All of these mechanisms work together as a unified filtering system: **your AI r
 
 Technically, it's a lightweight proxy gateway that sits between you and any LLM, compatible with both OpenAI-format and Anthropic-native providers. Docker one-click deploy, browser-based admin panel.
 
-**Stack**: Python / FastAPI · PostgreSQL + pgvector · Docker · AGPL-3.0-or-later
+**Stack**: Python 3.12 / FastAPI · PostgreSQL 16 · Docker · AGPL-3.0-or-later
 
-![Feature overview](docs/feature-overview2.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-en-dark.webp">
+  <img src="docs/assets/features-en-light.webp" alt="kiwi-mem feature overview" width="100%">
+</picture>
+</p>
 
 ---
 
@@ -88,7 +118,7 @@ Most AI memory solutions only work with OpenAI-format APIs. kiwi-mem also suppor
 
 ### 🧰 Only the tools you need, when you need them
 
-kiwi-mem has 20+ built-in tools (memory search, calendar queries, reminders, web search, etc.). Loading all of them into every conversation wastes hundreds of tokens on tool descriptions the model won't even use.
+kiwi-mem has 20+ built-in tools in 7 categories (memory, calendar, Dream, profile, search, conversation, reminders). Loading all of them into every conversation wastes hundreds of tokens on tool descriptions the model won't even use.
 
 The Tool Drawer takes a smarter approach: for each message, it quickly figures out which tools you might need and only loads those. The rest stay in the drawer. Like a chef who doesn't put every spice on the counter — just the ones they need right now.
 
@@ -124,12 +154,12 @@ It works best for:
 
 ### Prerequisites
 
-- Docker & Docker Compose (recommended — includes PostgreSQL + pgvector)
+- Docker & Docker Compose (recommended — includes PostgreSQL)
 - An LLM API key (OpenRouter / OpenAI / DeepSeek / Anthropic / any compatible provider)
 
 > 💡 Two connection modes: OpenAI-compatible format (most providers) and Anthropic native format (direct API connection, no relay needed). Choose in the admin panel when adding a provider.
 
-> 💡 No Docker? You can deploy manually with Python 3.12+ and your own PostgreSQL (pgvector extension required).
+> 💡 No Docker? You can deploy manually with Python 3.12+ and your own PostgreSQL 16. No extension is required: embeddings are stored in ordinary text / JSON columns and similarity is computed in the application.
 
 ### Three steps
 
@@ -140,13 +170,18 @@ cd kiwi-mem
 
 # 2. Configure
 cp .env.example .env
-# Edit .env with your API_KEY (other settings have defaults)
+# No edits needed if you configure providers in the admin panel (recommended).
+# The API_KEY placeholder in .env is only used when no provider is configured there.
 
 # 3. Launch
 docker compose up -d
 ```
 
-Visit `http://localhost:8080` — if you see `{"status":"running"}`, you're good.
+Visit `http://localhost:8080` — if the response contains `"status":"running"`, you're good.
+
+Then open `http://localhost:8080/admin`. On first visit a three-step wizard walks you through adding a provider, picking models, and connecting your chat client; every step can be skipped. To add a provider later, go to **🔌 供应商与模型** (Providers & models) → **添加供应商** (Add provider), choose "OpenAI 格式" or "Anthropic 格式", then test and save the models you want.
+
+> The admin panel UI is in Chinese. Labels are quoted here as they appear on screen.
 
 > 💡 **No fork needed.** Clone the URL above directly — that way a single `bash scripts/update.sh` pulls
 > straight from upstream later. Forking is for people who want to modify the code or open PRs; if you
@@ -264,13 +299,15 @@ Want to bring in memories from previous AI conversations? Two ways:
 
 **Option 1: Add via admin panel (recommended)**
 
-Open `/admin` → click 🧠 Memories in the sidebar → **+ Add Memory** in the top right → fill in title, content, and importance → Save.
+Open `/admin` → click **🧩 记忆碎片** (Memory fragments) in the sidebar → **添加记忆** (Add memory) → fill in title, content, and importance → Save.
 
 Best for a small number of memories. What you see is what you get.
 
 **Option 2: Bulk import**
 
-Memory import is being rebuilt and will return in a future version in a smarter form.
+Bulk import from other sources is not available yet.
+
+To move data from another kiwi-mem instance, use **💾 备份与数据** (Backup & data) in the admin panel: export a backup on the old service and import it on the new one. Conversations, memories, and configuration all come along.
 
 ---
 
@@ -339,7 +376,7 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 
 ### 🧰 Tool Drawer
 - Vector similarity determines which tools each turn needs
-- 20+ internal tools loaded on demand, not all at once
+- Internal tools are grouped into 7 categories (memory, calendar, Dream, profile, search, conversation, reminders) and loaded on demand
 - External MCP servers are best stored in the `mcp_servers` config key; once the drawer is enabled, they become dynamic drawer categories
 - `mcp_mode` only controls config-source external drawers: `off` excludes them, `auto` routes by vector/keyword plus pinned IDs, and `manual` keeps only pinned IDs
 - Request-body `mcp_servers` remain supported as the backward-compatible path for third-party frontends and are treated as explicit input, so they are not governed by `mcp_mode`
@@ -358,13 +395,35 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 - Output contains counts and bounded numeric row-ID samples only; see [`docs/event-ledger-scope-and-reconciliation.md`](docs/event-ledger-scope-and-reconciliation.md)
 
 ### 🔧 Tools & extensions
-- MCP Server (20+ tools) + MCP Client
-- Web search (7 engines)
-- Context compression, file parsing, chain-of-thought display
+- MCP Server: 6 memory tools, 11 calendar and Dream tools
+- MCP Client: connect external MCP servers (Streamable HTTP / SSE)
+- Web search with 7 engines: Tavily, Zhipu, Bocha, Querit (API); Bing, Google, Baidu (page parsing)
+- Reminders: one-off and recurring, raised by the AI when due
+- File parsing (PDF, Word, Excel), chain-of-thought display
+
+### 🪟 Long conversations
+- Context compression: summarize earlier turns when a conversation grows long, manually or automatically
+- Seamless handoff: a new conversation automatically carries the previous one's summary and closing turns
+- Conversation search: keyword search over past messages
 
 ### 🛡️ Deployment & management
-- Web admin panel · cloud sync · backup/restore
-- Reminder system · Docker deploy (no built-in authentication; protect public deployments yourself)
+- One-command Docker Compose deploy; schema is created and upgraded on startup
+- One-command updater: backs up first, rolls back if the service fails to start
+- Cloud sync: conversations, projects, and settings stored server-side for clients that support it
+- Backup export and restore
+- No built-in authentication; protect public deployments yourself
+
+### 🖥️ Admin panel (`/admin`)
+A three-step setup wizard on first visit, and 18 pages (UI in Chinese):
+
+| Group | Pages |
+|---|---|
+| Overview | Dashboard |
+| Connections | Providers & models, Web search, Tool Drawer |
+| Persona & memory | Persona, User profile, Memory fragments, Fragment categories |
+| Memory mechanics | Memory mechanics, Dream, Calendar & digest, Context compression, Seamless handoff, Projects |
+| Operations & security | Gateway & latency, Backup & data, Auth & security |
+| System | All config |
 
 </details>
 
@@ -375,46 +434,79 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 <details>
 <summary>Click to expand</summary>
 
-### Required
+### Required for `.env`-only deployments
+
+If you configure providers in the admin panel (recommended), you can ignore these two.
 
 | Variable | Description | Example |
 |---|---|---|
 | `API_KEY` | LLM API key | `sk-or-v1-xxxx` |
-| `API_BASE_URL` | LLM API endpoint | `https://openrouter.ai/api/v1/chat/completions` |
+| `API_BASE_URL` | LLM API URL (OpenAI-compatible format only) | `https://openrouter.ai/api/v1/chat/completions` |
 
 ### Optional
 
+The Default column shows the value you get with Docker Compose.
+
 | Variable | Description | Default |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string (auto-configured by Docker Compose) | — |
-| `MEMORY_ENABLED` | Enable memory system | `true` |
+| `DATABASE_URL` | PostgreSQL connection string (set automatically by Docker Compose) | — |
+| `PORT` | Port | `8080` |
+| `MEMORY_ENABLED` | Memory system toggle | `true` |
 | `DEFAULT_MODEL` | Default chat model | `anthropic/claude-sonnet-4` |
-| `PORT` | Gateway port | `8080` |
-| `MAX_MEMORIES_INJECT` | Max memories per injection | `15` |
-| `MEMORY_EXTRACT_INTERVAL` | Extract every N turns | `3` |
-| `CORS_ORIGINS` | Frontend origins, comma-separated | `http://localhost:5173` |
-| `JIEBA_CUSTOM_WORDS` | Custom jieba words, comma-separated | empty |
+| `MEMORY_MODEL` | Fallback model for extraction, digest, and Dream | `anthropic/claude-haiku-4` |
+| `EMBEDDING_MODEL` | Embedding model | `openai/text-embedding-3-small` |
+| `MEMORY_API_KEY` / `MEMORY_API_BASE_URL` | Separate key and URL for background jobs; fall back to `API_KEY` / `API_BASE_URL` | empty |
+| `MAX_MEMORIES_INJECT` | Max memories injected per turn | `15` |
+| `MEMORY_EXTRACT_INTERVAL` | Extraction interval (turns) | `3` |
+| `CORS_ORIGINS` | Allowed frontend origins, comma-separated | `*` (`http://localhost:5173,http://localhost:5174` when run without Compose) |
+| `JIEBA_CUSTOM_WORDS` | Custom jieba vocabulary | empty |
+| `EXTRA_REFERER` / `EXTRA_TITLE` | Identification headers sent to OpenRouter | `https://kiwi-mem.local` / `kiwi-mem` |
+| `MCP_ALLOWED_HOSTS` | MCP 2.0 hostname registration, comma-separated; preview only in 1.7.0 | empty |
+| `MCP_ALLOWED_ORIGINS` | Full Origin registration for browser-based MCP clients | empty |
+
+### Runtime parameters that also accept an environment variable
+
+These are normally changed in the admin panel. Precedence is **database (set in the panel) > environment variable > code default**.
+
+| Variable | Description | Default |
+|---|---|---|
+| `SEMANTIC_THRESHOLD` | Semantic search similarity threshold | `0.25` |
+| `DEDUP_THRESHOLD` | Semantic deduplication threshold | `0.55` |
 | `CLEANUP_HEAT_THRESHOLD` | Low-heat cleanup threshold | `0.15` |
-| `AUTO_SOFTEN_ENABLED` | Enable automatic softening | `true` |
-| `AUTO_SOFTEN_DAILY_LIMIT` | Daily softening limit | `10` |
-| `AUTO_SOFTEN_MIN_AGE` | Minimum age before softening, in days | `5` |
-| `SOFTEN_COOLDOWN_DAYS` | Softening cooldown, in days | `21` |
-| `LOCK_RETIRE_ENABLED` | Enable auto / Dream lock retirement | `true` |
-| `LOCK_RETIRE_DAYS` | Lock retirement age, in days | `90` |
-| `MERGE_RETENTION_DAYS` | Dream merge retention age, in days | `90` |
-| `MERGE_MIN_KEEP` | Minimum Dream merge memories to keep | `20` |
-| `SCENE_INJECT_ENABLED` | Enable MemScene injection | `true` |
-| `SCENE_INJECT_LIMIT` | MemScenes injected per turn | `2` |
+| `AUTO_SOFTEN_ENABLED` | Automatic softening toggle | `true` |
+| `AUTO_SOFTEN_DAILY_LIMIT` | Daily softening cap | `10` |
+| `AUTO_SOFTEN_MIN_AGE` | Minimum age for softening (days) | `5` |
+| `SOFTEN_COOLDOWN_DAYS` | Softening cooldown (days) | `21` |
+| `LOCK_RETIRE_ENABLED` | Retirement of auto / Dream locks | `true` |
+| `LOCK_RETIRE_DAYS` | Lock retirement age (days) | `90` |
+| `MERGE_RETENTION_DAYS` | Retention of Dream merge output (days) | `90` |
+| `MERGE_MIN_KEEP` | Minimum Dream merge items kept | `20` |
+| `SCENE_INJECT_ENABLED` | MemScene injection toggle | `true` |
+| `SCENE_INJECT_LIMIT` | Scenes injected per turn | `2` |
 | `SCENE_INJECT_MIN_SIM` | MemScene similarity threshold | `0.5` |
+| `SEARCH_ENGINE` / `SEARCH_API_KEY` / `SEARCH_MAX_RESULTS` | Web search engine, key, result count | empty / empty / `5` |
 | `EXT_DRAWER_THRESHOLD` | External drawer similarity threshold | `0.40` |
 | `EXT_DRAWER_MAX_OPEN` | Max external drawers opened per turn | `3` |
-| `mcp_servers` | External MCP server JSON array (recommended via admin panel) | empty |
+| `WEIGHT_SEMANTIC` / `WEIGHT_IMPORTANCE` / `WEIGHT_RECENCY` / `WEIGHT_HEAT` | Retrieval ranking weights | `0.5` / `0.15` / `0.1` / `0.25` |
+| `RRF_K` | RRF fusion constant | `60` |
+
+### Config keys set only in the admin panel
+
+These are database config keys, not environment variables. Change them under "工具抽屉" (Tool Drawer) or "全部配置" (All config):
+
+| Key | Description | Default |
+|---|---|---|
+| `mcp_servers` | External MCP server JSON array | empty |
 | `mcp_manual_ids` | External drawer IDs / names to pin open | empty |
 | `mcp_mode` | Config-source external MCP mode (`off` / `auto` / `manual`) | `auto` |
 | `reminder_tools_enabled` | Global reminder-tools switch shared by classic and drawer modes | `true` |
 
+All 87 config items are listed on the "⚙️ 全部配置" page.
+
 </details>
 
+> Database note: embeddings are stored in ordinary text / JSON columns and similarity is computed in the application, so **plain PostgreSQL 16 is enough and the pgvector extension is not required**. The `pgvector/pgvector:pg16` image in Docker Compose is a carried-over choice.
+>
 > PostgreSQL deployment tip: consider enabling `client_connection_check_interval = '30s'` to reduce startup migration stalls caused by zombie connections holding locks.
 
 ---
@@ -422,75 +514,111 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 ## API reference
 
 <details>
-<summary>Click to expand full endpoint list (60+)</summary>
+<summary>Click to expand the endpoint overview (104 routes + 2 MCP mounts)</summary>
+
+The route definitions in `main.py` are authoritative. No endpoint has built-in authentication.
 
 ### Core
 | Path | Method | Description |
 |---|---|---|
 | `/` | GET | Health check |
-| `/v1/chat/completions` | POST | Chat completion (OpenAI compatible) |
+| `/api/status` | GET | Legacy alias of `/` |
+| `/v1/chat/completions` | POST | Chat proxy (OpenAI-compatible) |
 | `/v1/models` | GET | Model list |
+| `/v1/files/extract` | POST | File content extraction |
+| `/auth/verify` | POST | Kept for older clients; always answers "no password needed" |
 
 ### Memories
 | Path | Method | Description |
 |---|---|---|
 | `/debug/memories` | GET | List / search (`?q=`) |
-| `/debug/memories` | POST | Create |
+| `/debug/memories` | POST / DELETE | Create / clear all (confirmation phrase required) |
 | `/debug/memories/{id}` | PUT / DELETE | Update / delete |
 | `/debug/memories/{id}/toggle-permanent` | POST | Toggle lock |
 | `/debug/memories/batch-delete` | POST | Batch delete |
 | `/debug/memories/batch-update` | POST | Batch update |
 | `/debug/memory-heat` | GET | Heat statistics |
+| `/admin/extract-now` | POST | Manual extraction |
+| `/admin/embedding-stats`, `/admin/migrate-embeddings` | GET | Embedding status and rebuild |
+| `/admin/categories*` | GET / POST / PUT / DELETE | Memory categories |
+| `/search/messages` | GET | Search past messages |
 
 ### Dream
 | Path | Method | Description |
 |---|---|---|
-| `/dream/start` | POST | Start |
+| `/dream/start` | POST | Start (streams progress) |
+| `/dream/start-detached` | POST | Start in the background |
 | `/dream/stop` | POST | Stop |
 | `/dream/status` | GET | Status |
 | `/dream/history` | GET | History |
 | `/dream/scenes` | GET | MemScene list |
+| `/admin/dream/force-stop` | POST | Force stop |
+| `/admin/dream/{id}` | DELETE | Delete a Dream record |
+| `/admin/scene/{id}` | PUT | Edit a scene |
 
 ### Calendar
 | Path | Method | Description |
 |---|---|---|
 | `/calendar/{date}` | GET | Query by date |
 | `/calendar` | GET | Query by range |
+| `/admin/calendar/{date}` | PUT / DELETE | Edit / delete a page |
 | `/admin/day-page` | GET | Generate day page |
-| `/admin/week-summary` | GET | Week summary |
-| `/admin/month-summary` | GET | Month summary |
 | `/admin/daily-digest` | GET | Daily digest |
+| `/admin/week-summary`, `/admin/month-summary`, `/admin/quarter-summary`, `/admin/year-summary` | GET | Generate week / month / quarter / year summary |
+| `/admin/update-profile-now` | POST | Update the user profile now |
+| `/comments` | GET / POST | Page comments |
+| `/comments/{id}` | DELETE | Delete a comment |
 
-### Providers
+### Providers & models
 | Path | Method | Description |
 |---|---|---|
 | `/admin/providers` | GET / POST | List / add |
 | `/admin/providers/{id}` | PUT / DELETE | Update / delete |
 | `/admin/test-provider/{id}` | POST | One-click connection test |
+| `/admin/providers/{id}/models` | GET | Fetch the provider's model list |
+| `/admin/providers/{id}/saved-models` | GET / POST | Saved models |
+| `/admin/all-saved-models` | GET | All saved models |
 | `/admin/credits` | GET | Balance query |
 
 ### Config
 | Path | Method | Description |
 |---|---|---|
 | `/admin` | GET | Admin panel |
-| `/admin/config` | GET | All settings |
-| `/admin/config/{key}` | PUT | Update setting |
-| `/admin/system-prompt` | GET / PUT | System prompt |
-| `/admin/extract-now` | POST | Manual extraction |
+| `/admin/config` | GET | All config |
+| `/admin/config/{key}` | PUT | Update config |
+| `/admin/system-prompt` | GET / PUT | Persona read/write |
+| `/admin/default-prompts`, `/admin/restore-prompt/{key}` | GET / POST | View / restore default prompts |
+| `/admin/search-config`, `/admin/search-engines`, `/admin/search-test` | GET / PUT / POST | Web search config and test |
+| `/admin/mcp/list-tools`, `/admin/mcp/clear-cache` | POST | External MCP tool list and cache |
+| `/admin/mcp-access-status` | GET | MCP access observation status (read-only) |
+| `/admin/compression-summary`, `/admin/compression-summaries` | POST / GET | Context compression summaries |
 
-### Data
+### Sync & data
 | Path | Method | Description |
 |---|---|---|
+| `/sync/capabilities` | GET | Sync capabilities supported by the server |
+| `/sync/conversations*` | GET / POST / PUT / PATCH / DELETE | Conversations and messages |
+| `/sync/projects*` | GET / POST / PUT / PATCH / DELETE | Projects |
+| `/projects/{id}/files/{file_id}/process` | POST | Process a project file |
+| `/sync/settings` | GET / PUT | Client settings |
 | `/sync/export` | GET | Export backup |
 | `/sync/import-backup` | POST | Import backup |
-| `/sync/conversations` | GET | Conversation list |
-| `/sync/projects` | GET | Project list |
+| `/sync/import` | POST | Import client-local data |
+| `/sync/reset` | DELETE | Reset data |
+
+### Reminders
+| Path | Method | Description |
+|---|---|---|
+| `/reminders` | GET / POST | List / create |
+| `/reminders/{id}` | PUT / DELETE | Update / delete |
+| `/reminders/due` | GET | Due reminders |
+| `/reminders/{id}/fire` | POST | Mark as fired |
 
 ### MCP
 | Endpoint | Description |
 |---|---|
 | `/memory/mcp` | Memory tools (6) |
-| `/calendar/mcp` | Calendar tools (4+) |
+| `/calendar/mcp` | Calendar and Dream tools (11) |
 
 </details>
 
@@ -505,7 +633,7 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 kiwi-mem/
 ├── main.py                  # Gateway core
 ├── database.py              # Database (memory CRUD, RRF search, heat)
-├── config.py                # Dynamic config (80+ parameters)
+├── config.py                # Dynamic config (87 parameters)
 ├── memory_extractor.py      # Memory extraction
 ├── daily_digest.py          # Daily digest + calendar hierarchy
 ├── calendar_periods.py      # Calendar period boundaries
@@ -572,6 +700,10 @@ You may use, copy, modify, and distribute this project. If you modify kiwi-mem a
 
 ---
 
-> *"Memory is not storage — it's understanding."*
+<p align="center">
+  <i>"Memory is not storage — it's understanding."</i>
+</p>
 
-*Built with love, for anyone who wants their AI to truly remember.*
+<p align="center">
+  <sub>Built with love, for anyone who wants their AI to truly remember. 🥝</sub>
+</p>
