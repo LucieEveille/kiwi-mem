@@ -100,7 +100,7 @@ Memories the system locks on its own have a way out. If one goes unused for 90 d
 
 ### ⚡ Saves money and context
 
-Content that rarely changes (persona, profile, locked memories, calendar summaries) goes at the front of the prompt, where it can hit the cache. Content that changes every turn (search results, drowsiness hints) goes after it. In this order, API input cost can drop by up to 90%.
+Content that rarely changes (persona, profile, locked memories, calendar summaries) goes at the front of the prompt, where it can hit the cache. Content that changes every turn (search results, drowsiness hints) goes after it. In this order, that large leading section can be billed at your provider's cached rate, which lowers input cost. How much you save depends on your provider, model, and how you chat, and it varies a lot from person to person.
 
 Together with calendar compression and heat tiers, a month of memories still won't fill the context window.
 
@@ -345,7 +345,7 @@ To move data from another kiwi-mem instance, use **💾 备份与数据** (Backu
 | Contradiction detection | ✅ Auto-invalidates outdated memories | ❌ None |
 | Memory locking | ✅ Important memories never decay | ❌ None |
 | User profile | ✅ Auto-updated daily, structured portrait | ❌ None |
-| Prompt caching | ✅ Static-first injection, up to 90% input cost savings | ❌ None |
+| Prompt caching | ✅ Static-first injection hits the cache and lowers input cost | ❌ None |
 | Context control | ✅ Heat-tiered + calendar compression, no overflow | ❌ Easily exceeds limits |
 
 </details>
@@ -695,7 +695,7 @@ A: Most providers (OpenRouter, OpenAI, DeepSeek, Ollama, and others) connect thr
 A: No. Cold memories are cleaned up, Dream merges fragments, the calendar compresses older content, and the number of memories injected per turn is capped.
 
 **Q: How much does Dream cost?**
-A: About $0.005–0.02 per run with Claude Haiku; it varies with the model and the amount of memory.
+A: There is no single figure. It depends on the model you choose and how much memory there is, and it varies a lot from person to person. You can assign Dream a small, inexpensive model of its own to keep the cost down.
 
 **Q: Is the project still maintained?**
 A: Maintenance is paused from December 2026 and expected to resume in spring 2027. The current release keeps working; see [Maintenance status](#maintenance-status).
