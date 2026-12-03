@@ -51,6 +51,18 @@ Cloudflare Quick Tunnel 官方不支持 SSE，聊天流式与 MCP 不保证可�
 
 1.7.0 暂留 `mcp==1.12.4`，其三条公告 CVE-2025-66416 / CVE-2026-52869 / CVE-2026-59950 仍在。理由：升 mcp ≥ 1.23 会让 SDK 对本机 host 自动开启 Host / Origin 保护、远程 MCP 在准备版就被拒，违背“先提醒再改规则”。解除条件：KIWI-BUILD-01 合入 `release/kiwi-sync` 并随 2.0.0 发布。负责票：BUILD-01。本例外不豁免其他任何扫描结果。
 
+## 1.7.0 之后新公布的 MCP 依赖公告（2026-12-03 记录，待处理）
+
+1.7.0 发布之后，`mcp==1.12.4` 又有五条安全公告公布：CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563，修复版本均为 mcp 1.30.0。
+
+项目自 2026 年 12 月起暂停维护（预计 2027 年春天恢复），这五条**尚未处理，也没有登记为例外**：上一节的限时例外只覆盖原有三条。因此 CI 的依赖审计（`scripts/check_prep_audit.py`）目前会失败，这是预期中的状态，留到恢复维护后裁决。届时二选一：升级 mcp（会让 SDK 自动开启 Host / Origin 保护，属于 2.0 的访问规则变更，需完整验收），或逐条评估后正式登记例外。
+
+按公告摘要，这五条分别涉及：Streamable HTTP 服务端会话状态不回收；客户端跟随跨源重定向时携带自定义请求头；服务端 bearer 鉴权不校验令牌受众；客户端校验工具返回结果时解析外部 `$ref`；OAuth 客户端的凭据去向可被所连服务器影响。尚未逐条评估 kiwi-mem 的实际受影响面。
+
+在此期间的建议：不要把 `/memory/mcp`、`/calendar/mcp` 直接暴露在公网，在外层加一层访问保护；只接入你自己控制或信任的外部 MCP 服务器。
+
+Five further advisories for `mcp==1.12.4` (listed above, all fixed in mcp 1.30.0) were published after 1.7.0. They are unresolved and are not covered by the exception above, so the dependency-audit step in CI currently fails by design. They will be handled when maintenance resumes (expected spring 2027). Their actual impact on kiwi-mem has not been assessed individually. Until then, keep the MCP endpoints behind an access layer and only connect external MCP servers you trust.
+
 ## English: 2.0 notice
 
 1.7.0 previews MCP address registration without enabling access controls. Register your deployment hostname in `MCP_ALLOWED_HOSTS`; browser clients also need `MCP_ALLOWED_ORIGINS`. Compose users must recreate containers with `docker compose up -d --build`; native Python users must export the variables. Zeabur can reference `${ZEABUR_WEB_DOMAIN}`.

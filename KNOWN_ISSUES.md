@@ -64,4 +64,6 @@
 
 1.7.0 暂留 mcp 1.12.4 的 CVE-2025-66416 / CVE-2026-52869 / CVE-2026-59950，限时例外由 BUILD-01 随 2.0.0 解除；其他扫描结果不豁免。详见 [升级预告](docs/UPGRADING.md)。
 
+**待处理（2026-12-03 记录，恢复维护后裁决）：** mcp 1.12.4 在 1.7.0 之后新公布 CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563（修复版本 mcp 1.30.0）。这五条未登记为例外，`scripts/check_prep_audit.py` 因此报 `vulnerability set differs from exception`，CI 的「PREP 变异与依赖证据」一步保持失败。维护暂停期间不处理。恢复后需要：逐条评估实际受影响面，然后在「升级 mcp（连带 2.0 的 Host / Origin 保护，走 BUILD-01）」与「正式登记例外」之间裁决。
+
 预检 fail-open：尚未观察到远程使用、状态口不可达或升级门无法解析时仅提示；登记值存在不证明正确。Zeabur Auto Deploy 和跳过准备版的用户不受预检覆盖。Quick Tunnel 官方不支持 SSE。
