@@ -33,28 +33,6 @@
 
 ---
 
-## Maintenance status
-
-kiwi-mem has been on a maintenance pause since **December 2026** and is expected to resume in **spring 2027**. The maintainer is taking a break; the project has not been abandoned.
-
-What to expect during the pause:
-
-- **The current release keeps working.** The latest version is [v1.7.0](https://github.com/LucieEveille/kiwi-mem/releases/tag/v1.7.0), released 2026-09-10. kiwi-mem is self-hosted, so your memories and configuration live on your own server and an existing deployment is unaffected.
-- **No new features and no routine updates.** `scripts/update.sh` and automatic updates will keep reporting that you are up to date. That is expected.
-- **Critical issues may still be fixed, with no guaranteed response time.** This covers security vulnerabilities and data-loss bugs only; everything else waits until maintenance resumes.
-- **Issues and PRs are still open, but may go unanswered.** Helping each other in the issue tracker is welcome.
-- **2.0 is postponed until after the pause, with no schedule.** This includes the previously announced MCP address registration.
-- **Forks are welcome.** The project is AGPL-3.0-or-later; see [License](#license).
-
-Two things will not change during the pause, so please know them before exposing a deployment to the Internet:
-
-- kiwi-mem has **no built-in authentication**. A public deployment needs a protection layer you add yourself (Cloudflare Access, reverse-proxy Basic Auth, an IP allowlist). See [What's next](#whats-next).
-- 1.7.0 carries a documented [temporary risk exception](docs/UPGRADING.md#170-限时风险例外) for an MCP dependency, originally due to be lifted with 2.0. With 2.0 postponed, the exception stays in place for the duration of the pause. Five further security advisories for that dependency have been published since 1.7.0 shipped; they are outside the documented exception and are likewise unaddressed during the pause ([details](docs/UPGRADING.md#170-之后新公布的-mcp-依赖公告2026-12-03-记录待处理)). Assess this yourself before exposing the MCP endpoints (`/memory/mcp`, `/calendar/mcp`) to the Internet or connecting external MCP servers you do not control.
-
-This section will be updated, and a new release published, when maintenance resumes.
-
----
-
 ## What it does
 
 kiwi-mem gives your AI long-term memory.
@@ -166,6 +144,28 @@ Where it fits:
 - 🩶 **Long-term companion**: everyday talk, emotional support, a lasting relationship, without introducing yourself again each time
 - 📖 **Creative partner**: serialized fiction, world-building, role-play, with settings and plot threads remembered
 - 🎓 **Study tutor**: remembers how far you've got, where you're weak, and what you've asked
+
+---
+
+## Maintenance status
+
+kiwi-mem has been on a maintenance pause since **December 2026** and is expected to resume in **spring 2027**. The maintainer is taking a break; the project has not been abandoned.
+
+What to expect during the pause:
+
+- **The current release keeps working.** The latest version is [v1.7.0](https://github.com/LucieEveille/kiwi-mem/releases/tag/v1.7.0), released 2026-09-10. kiwi-mem is self-hosted, so your memories and configuration live on your own server and an existing deployment is unaffected.
+- **No new features and no routine updates.** `scripts/update.sh` and automatic updates will keep reporting that you are up to date. That is expected.
+- **Critical issues may still be fixed, with no guaranteed response time.** This covers security vulnerabilities and data-loss bugs only; everything else waits until maintenance resumes.
+- **Issues and PRs are still open, but may go unanswered.** Helping each other in the issue tracker is welcome.
+- **2.0 is postponed until after the pause, with no schedule.** This includes the previously announced MCP address registration.
+- **Forks are welcome.** The project is AGPL-3.0-or-later; see [License](#license).
+
+Two things will not change during the pause, so please know them before exposing a deployment to the Internet:
+
+- kiwi-mem has **no built-in authentication**. A public deployment needs a protection layer you add yourself (Cloudflare Access, reverse-proxy Basic Auth, an IP allowlist). See [What's next](#whats-next).
+- 1.7.0 carries a documented [temporary risk exception](docs/UPGRADING.md#170-限时风险例外) for an MCP dependency, originally due to be lifted with 2.0. With 2.0 postponed, the exception stays in place for the duration of the pause. Five further security advisories for that dependency have been published since 1.7.0 shipped; they are outside the documented exception and are likewise unaddressed during the pause ([details](docs/UPGRADING.md#170-之后新公布的-mcp-依赖公告2026-12-03-记录待处理)). Assess this yourself before exposing the MCP endpoints (`/memory/mcp`, `/calendar/mcp`) to the Internet or connecting external MCP servers you do not control.
+
+This section will be updated, and a new release published, when maintenance resumes.
 
 ---
 
@@ -695,7 +695,7 @@ A: Most providers (OpenRouter, OpenAI, DeepSeek, Ollama, and others) connect thr
 A: No. Cold memories are cleaned up, Dream merges fragments, the calendar compresses older content, and the number of memories injected per turn is capped.
 
 **Q: How much does Dream cost?**
-A: It depends on the model you choose and how much memory there is. With a small Haiku-class model, a run costs around a cent or less.
+A: About $0.005–0.02 per run with Claude Haiku; it varies with the model and the amount of memory.
 
 **Q: Is the project still maintained?**
 A: Maintenance is paused from December 2026 and expected to resume in spring 2027. The current release keeps working; see [Maintenance status](#maintenance-status).
