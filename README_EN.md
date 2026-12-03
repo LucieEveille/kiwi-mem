@@ -56,11 +56,13 @@ Technically, it is a proxy gateway that sits between your chat client and the mo
 
 ## Why kiwi-mem exists
 
-I want an AI's memories to be in the hands of the person using it.
+kiwi-mem has three goals.
 
-Platforms change their rules, models get retired, services shut down. If your memories live on someone else's servers, you can't take them with you when that happens.
+**Give users control of the memory.** Memories are stored on the user's own server, in the user's own database. Users can view, edit, and delete what the AI remembers, and can export all of it and migrate.
 
-kiwi-mem runs on your own server and keeps its data in your own database. You can open it and see what the AI remembers, edit it, delete it, or export all of it and move somewhere else.
+**Reduce dependence on closed platforms.** A closed platform's rules, models, and services can change or be discontinued, and users have no say in those decisions. With the memory layer separated out and self-hosted, the memories already built up are kept when the model or provider changes.
+
+**Fit AI companionship and lightweight work.** These interactions run over long periods, cover scattered topics, and depend on a continuing understanding of one person. kiwi-mem's memory mechanisms are designed around that kind of use, not around enterprise knowledge bases or document retrieval.
 
 ---
 
