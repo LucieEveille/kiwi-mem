@@ -1,7 +1,7 @@
 <h1 align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.png">
-  <img src="docs/assets/hero-en-light.png" alt="kiwi-mem: most AI memory systems are databases. kiwi-mem is a brain." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.webp">
+  <img src="docs/assets/hero-en-light.webp" alt="kiwi-mem: most AI memory systems are databases. kiwi-mem is a brain." width="100%">
 </picture>
 </h1>
 
@@ -69,8 +69,8 @@ Technically, it's a lightweight proxy gateway that sits between you and any LLM,
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-en-dark.png">
-  <img src="docs/assets/features-en-light.png" alt="kiwi-mem feature overview" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-en-dark.webp">
+  <img src="docs/assets/features-en-light.webp" alt="kiwi-mem feature overview" width="100%">
 </picture>
 </p>
 

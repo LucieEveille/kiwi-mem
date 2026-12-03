@@ -1,7 +1,7 @@
 <h1 align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.png">
-  <img src="docs/assets/hero-zh-light.png" alt="kiwi-mem：大多数 AI 记忆系统是数据库。kiwi-mem 是一颗大脑。" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.webp">
+  <img src="docs/assets/hero-zh-light.webp" alt="kiwi-mem：大多数 AI 记忆系统是数据库。kiwi-mem 是一颗大脑。" width="100%">
 </picture>
 </h1>
 
@@ -69,8 +69,8 @@ kiwi-mem 让你的 AI 拥有像人脑一样运转的长期记忆。
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-zh-dark.png">
-  <img src="docs/assets/features-zh-light.png" alt="kiwi-mem 功能全景" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-zh-dark.webp">
+  <img src="docs/assets/features-zh-light.webp" alt="kiwi-mem 功能全景" width="100%">
 </picture>
 </p>
 
