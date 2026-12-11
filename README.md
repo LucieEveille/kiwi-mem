@@ -443,6 +443,26 @@ cd kiwi-mem && bash scripts/update.sh --install-cron
 
 > 这等于开了自动更新，上面那条提醒同样适用：给别人用的服务器，或者主分支正在合大改动的时候，建议关掉 Auto Deploy、需要时手动重新部署。
 
+#### 部署到 Floo
+
+[Floo](https://getfloo.com) 是一个托管平台：你的 agent 在上面构建和运行生产用的 Web 应用，平台提供托管的 PostgreSQL、HTTPS 域名、密钥与环境变量，以及登录保护。它正好符合上面说的托管平台形态：kiwi-mem 的 `Dockerfile` 在 8080 端口运行网关，而且普通的 PostgreSQL 就够用（不需要 pgvector 扩展），所以 Floo 的托管 PostgreSQL 可以替代 Compose 里的 `db` 服务。
+
+1. 把你的 agent 接到 Floo 的 MCP 服务器（见 [Floo MCP 指南](https://getfloo.com/docs/guides/mcp)），然后让它把本仓库部署到 Floo，并为它开通一个 PostgreSQL 数据库。
+2. 在 Floo 应用上设置以下环境变量，连接串用开通的数据库给出的那个：
+
+   | 变量 | 值 |
+   |---|---|
+   | `DATABASE_URL` | Floo PostgreSQL 数据库的连接串 |
+   | `PORT` | `8080` |
+   | `MEMORY_ENABLED` | `true` |
+   | `MCP_ALLOWED_HOSTS` | 你的 Floo 域名的主机名，例如 `kiwi-mem.example.com`（只填主机名，不带协议头） |
+   | `MCP_ALLOWED_ORIGINS` | 浏览器类 MCP 客户端的完整 Origin（如有使用） |
+   | `API_KEY` / `API_BASE_URL` | 仅当你不用管理面板、改用环境变量配供应商时才填 |
+
+3. 打开 `https://<你的-floo-域名>/`，确认返回内容里有 `"status":"running"`，然后在 `/admin` 里完成配置。聊天客户端指向 `https://<你的-floo-域名>/v1`，MCP 端点是 `https://<你的-floo-域名>/memory/mcp` 和 `https://<你的-floo-域名>/calendar/mcp`。
+
+上面关于没有访问密码的提醒同样适用：kiwi-mem 本身不校验调用者身份，所以要在整个服务前面保留一层访问保护（客户端支持时用 Floo 的登录保护，或者 Cloudflare Access、反向代理 Basic Auth、IP 白名单），尤其是 `/admin`、`/sync/export` 和 `/sync/import-backup`。如果你是从 Zeabur 迁过来，先在旧部署里导出备份，再导入到 Floo，并更换曾经存放在 Zeabur 上的 API Key。升级前先备份数据库；出于上面说的原因，建议手动重新部署，不要开自动部署。
+
 #### 如果你之前 fork 过
 
 fork 出来的是**你自己的**一份副本，它不会跟着原库自动更新。所以你的服务器连的是这份副本时，

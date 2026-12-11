@@ -286,6 +286,26 @@ Two limits worth knowing before you decide whether to automate updates:
 
 > ⚠️ **This README used to recommend Zeabur.** Zeabur has [announced that it is shutting down](https://zeabur.com/blogs/zeabur-is-shutting-down); according to its announcement, all servers and clusters will be closed by December 31, 2026. If you still run kiwi-mem there, export a backup ("💾 备份与数据" in the admin panel) and migrate as soon as you can. Zeabur's [security incident follow-up](https://zeabur.com/blogs/october-2026-security-incident-follow-up) also advises rotating any secrets that were stored on the platform, including API keys set as environment variables.
 
+#### Deploy on Floo
+
+[Floo](https://getfloo.com) is a hosting platform where your agent builds and runs production web apps, with managed Postgres, an HTTPS domain, secrets and environment variables, and sign-in. It fits the hosting-platform shape above: kiwi-mem's `Dockerfile` runs the gateway on port 8080, and plain PostgreSQL is enough (no pgvector extension needed), so Floo's managed Postgres can replace the Compose `db` service.
+
+1. Connect your agent to Floo's MCP server (see the [Floo MCP guide](https://getfloo.com/docs/guides/mcp)), then ask it to deploy this repository on Floo and provision a Postgres database for it.
+2. Set these environment variables on the Floo app, using the connection string from the provisioned database:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Connection string of the Floo Postgres database |
+   | `PORT` | `8080` |
+   | `MEMORY_ENABLED` | `true` |
+   | `MCP_ALLOWED_HOSTS` | The hostname of your Floo domain, e.g. `kiwi-mem.example.com` (hostname only, no scheme) |
+   | `MCP_ALLOWED_ORIGINS` | Full Origin of any browser-based MCP client, if you use one |
+   | `API_KEY` / `API_BASE_URL` | Only if you skip the admin panel and configure the provider by environment variable |
+
+3. Open `https://<your-floo-domain>/` and check the response contains `"status":"running"`, then finish setup in `/admin`. Your chat client points at `https://<your-floo-domain>/v1`, and the MCP endpoints are `https://<your-floo-domain>/memory/mcp` and `https://<your-floo-domain>/calendar/mcp`.
+
+The no-authentication warning above applies unchanged: kiwi-mem itself does not check who is calling, so keep an access layer in front of the whole service (Floo sign-in where your client supports it, or Cloudflare Access, reverse-proxy Basic Auth, or an IP allowlist), especially for `/admin`, `/sync/export`, and `/sync/import-backup`. If you are migrating from Zeabur, export a backup from the old deployment first, import it on Floo, and rotate any API keys that were stored on Zeabur. Before upgrading, back up the database; prefer manual redeploys over auto-deploy, for the reasons given above.
+
 **If you forked the repo:** a fork is *your own* copy and does not follow upstream on its own, so updates
 arrive in two hops — click **Sync fork** on GitHub first, and only then can your server pull them.
 
