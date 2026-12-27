@@ -168,3 +168,13 @@ Exceptions remain explicit: the reasoning_effort nested error shape and allowed 
 Dream 不再改写用户手动锁定的记忆；promote 只允许全局非用户锁行。退休 UPDATE 重核永久状态与锁来源，按实际更新行统计，不回溯修改历史行。
 
 Dream promotion preserves user locks and only promotes eligible global rows. Retirement atomically rechecks lock state/source and reports actual updates. Historical rows are not migrated.
+
+### 2.0 外部 MCP 服务器的跳转 / Redirects for external MCP servers (BUILD-02)
+
+2.0 将 mcp SDK 升到 1.30.0。Kiwi 连接你在 `mcp_servers` 里登记的外部 MCP 服务器时，只在登记地址的同一来源（协议、主机、端口都相同）之内跟随跳转；同一主机默认端口上的 http → https 也会跟随。跳到其他主机或其他端口的 3xx 不再跟随：该服务器的工具列表为空，日志出现 `❌ MCP 连接失败 [登记地址]`。1.7.0 及更早版本会一路跟过去。
+
+升级后某个外部工具突然不可用时，用 `curl -si -X POST <登记地址>` 看响应是否为 3xx、`Location` 指向哪里，把登记地址改成最终地址即可。SDK 没有恢复旧行为的开关。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 不受影响。
+
+2.0 pins mcp SDK 1.30.0. When Kiwi connects to an external MCP server listed in `mcp_servers`, it follows a redirect only within the configured endpoint's origin (same scheme, host and port), or from http to https on the same host with default ports. A 3xx to another host or port is no longer followed: that server contributes no tools and the log shows `❌ MCP 连接失败 [configured URL]`. Versions up to 1.7.0 followed such redirects.
+
+If an external tool stops working after the upgrade, run `curl -si -X POST <configured URL>`, check for a 3xx status and its `Location`, and register the final URL instead. The SDK offers no switch to restore the previous behaviour. Kiwi's own `/memory/mcp` and `/calendar/mcp` endpoints are unaffected.

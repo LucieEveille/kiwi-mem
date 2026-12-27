@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2.0.0 integration / KIWI-BUILD-02
+
+升级 mcp 1.29.1 → 1.30.0，清除五条公告（CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563）。连接外部 MCP 服务器（`mcp_servers`）时，跳转只在登记地址的同一来源内跟随，跨主机或跨端口的 3xx 不再跟随。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 行为不变。详见 docs/UPGRADING.md。
+
+mcp is upgraded from 1.29.1 to 1.30.0, clearing five advisories. Outbound connections to external MCP servers (`mcp_servers`) now follow redirects only within the configured endpoint's origin; cross-host and cross-port redirects are no longer followed. Kiwi's own MCP endpoints are unchanged. See the upgrade guide.
+
 ## Unreleased — 2.0.0 integration / KIWI-COMPAT-02-B
 
 - 新增三种客户端会话头身份回退与按来源的 scope 查询短路；有效 `X-Kiwi-Task` 请求旁路人设、记忆、落账、网关工具与 Dream，保留协议控制。两个站点开关默认开启、可独立回退且不参加设置同步；配置方式与 MoA 等边界见 [客户端兼容性](docs/client-compatibility.md)。

@@ -110,6 +110,13 @@ SEC-01a P3 复核登记（本票不改，归2.0.x #5）：OpenAI 的 `data:[DONE
 - SDK 请求体上限 4 MiB。/calendar/mcp 精确路由已修（SEC-01b，560ec2b，PR #84；集成分支，未发布），本票仅验证 calendar SDK 实例。
 - SEC-01a P3 观察项（归2.0.x #5）：只有空白或 : keepalive 的零事件体可能被判 parse_failed；message_start 后混入非 SSE 垃圾会被吞成 role delta + [DONE]。登记后续处理，本票不改。
 
+## KIWI-BUILD-02
+
+- 集成分支 mcp 由 1.29.1 升至 1.30.0，清除 CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563；正式用户随 2.0.0 发布取得修复。上一节「已升 mcp 1.29.1」是 BUILD-01 当时的状态。
+- 外部 MCP 服务器（`mcp_servers`）的跳转只在登记地址的同一来源内跟随（同主机默认端口上的 http → https 亦可）；跨主机或跨端口的 3xx 不再跟随，表现为该服务器的工具列表为空。SDK 没有恢复旧行为的开关。处理办法见 [升级预告](docs/UPGRADING.md)。
+- 外部 MCP 连接失败时，日志只有 `❌ MCP 连接失败 [地址]: unhandled errors in a TaskGroup (1 sub-exception)` 一句，看不出具体原因（跳转未跟随、连接被拒等都是这一句）。这是既有行为，本票未改，登记备查。
+- 未升 mcp 2.x：按官方迁移指南，2.x 更换了服务端入口的名称与参数位置，并改用另一套 HTTP 客户端库，需要重做 BUILD-01 的守卫，另行立项。
+
 ## KIWI-SEC-01b
 
 - O-6：真机 307（尾斜杠 `/memory/mcp/`、`/calendar/mcp/`、`/calendar/`）的 Location scheme 为 `http`——TLS 在平台 / 反代终止、应用未信任代理头。跟随重定向的客户端可能降到 http。规避：MCP URL 不带尾斜杠。代理头信任（`X-Forwarded-Proto`）评估归 RELEASE-01。

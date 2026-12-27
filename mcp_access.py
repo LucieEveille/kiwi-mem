@@ -212,7 +212,7 @@ def guard_mcp_access(app, settings):
         if origin is not None and not _listed(origin, settings.allowed_origins):
             return await reject(scope, receive, send, 403, 'mcp_origin_not_allowed', 'origin', 'MCP_ALLOWED_ORIGINS')
         if is_ip:
-            # MCP 1.29.1 consumes Host only in its security layer. Reaudit on upgrade.
+            # MCP 1.30.0 consumes Host only in its security layer (re-audited for BUILD-02). Reaudit on upgrade.
             forwarded = dict(scope)
             forwarded['headers'] = [(k, b'127.0.0.1' if k.lower() == b'host' else v) for k, v in scope.get('headers', [])]
             return await app(forwarded, receive, send)
