@@ -10,7 +10,7 @@ Supplement after adversarial review: twelve further mutations (K-14a to K-21)
 pair with the T-13 assertions, so each of those assertions is proven able to
 turn red. K-14a/K-14b mutate the CONFIG_SCHEMA defaults in config.py.
 
-Second supplement after the incremental review: fourteen more (K-22 to K-31)
+Second supplement after the incremental review: fifteen more (K-22 to K-31)
 for the stream path, the three header sources, ordinary-looking task values,
 the OpenRouter session field and upstream errors. Six earlier mutations gain
 the new assertions they must also turn red (K-09, K-15, K-16a, K-16b, K-17,
@@ -144,6 +144,8 @@ CASES = {
         ['T-13/upstream-error:N/task_error_handling_equal']),
     '30b': spec('main.py', 'stream_and_capture', 'both sse_error http_ status Calls; task streams get another code',
         ['T-13/upstream-error:P/task_error_handling_equal']),
+    '30c': spec('main.py', 'chat_completions', 'JSONResponse Call with status_code 502; task upstream errors get another payload',
+        ['T-13/upstream-error:N/task_error_handling_equal']),
     '31': spec('main.py', 'chat_completions', 'task session_id Assign; client conversation_id reused',
         ['T-13/task:openrouter/upstream_gets_temporary_task_key']),
 }
@@ -407,12 +409,14 @@ def mutate(number, source):
                  and isinstance(n.iter.func,ast.Attribute) and n.iter.func.attr=='getlist')
         values=ast.unparse(node.iter)
         edits.append((node.iter,f'({values} if src == "cid" else {values}[:1])'))
-    elif number == '30a':
+    elif number in ('30a','30c'):
         node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'JSONResponse')
                  and any(k.arg=='status_code' and same(k.value,'502') for k in n.keywords))
         require_task_scope(fn,nodes)
-        keyword=one(k for k in node.keywords if k.arg=='status_code')
-        edits.append((keyword.value,'200 if task_request else 502'))
+        keyword=one(k for k in node.keywords if k.arg==('status_code' if number=='30a' else 'content'))
+        value='200 if task_request else 502' if number=='30a' else (
+            f'stable_payload("task_failed") if task_request else {ast.unparse(keyword.value)}')
+        edits.append((keyword.value,value))
     elif number == '30b':
         calls=[n for n in nodes if isinstance(n,ast.Call) and same(n.func,'sse_error') and len(n.args)==1
                and isinstance(n.args[0],ast.JoinedStr) and has_text(n.args[0],'http_')]
