@@ -1,14 +1,14 @@
 {
-  "head": "7b42602bf600462afa20f2819960439a3dd6632e",
+  "head": "1c06e3eafaf979e1a7512202eb6a2eefbb7c553e",
   "source_blobs": {
     ".github/workflows/ci.yml": "ef572d5c985ff45d81e2b29699f0dbc4a218cd53",
     "Dockerfile": "81788e51ecedda1f88da5a156ee737ba4f6a5703",
     "main.py": "6fd88409fc3efa7bbd5bc4783090946627f94eb5",
-    "mcp_access.py": "f9ac3de21f7173646aa4db3509d2148fe2af3027",
+    "mcp_access.py": "f46ea678b8c2d74f6a40968b49908610bc326166",
     "mcp_server.py": "8ee2860cea185fcc54af64ce2da2e96a508cdea4",
-    "requirements.txt": "766edc47c15871b49f6d1a4115c46b7fe4fe4544",
-    "scripts/kiwi_build_01_knives.py": "51bc93424d198782d3443c5f933fb0901c466b8c",
-    "scripts/test_kiwi_build_01.py": "a26d9540fb5ef615d7bba7fdb8b3ab3e48497a8b",
+    "requirements.txt": "3a9f75196b32e556241f0bd234511937eb4c000d",
+    "scripts/kiwi_build_01_knives.py": "995fb0e68577a041d7c775e06fe1e8d68e4abb53",
+    "scripts/test_kiwi_build_01.py": "0d28396f713cb4a640f51bce3d82c134c866827f",
     "scripts/test_kiwi_sec_01b.py": "94ee2e14bef112beb5a55bdda3774b3838e8de3c"
   },
   "preflight": 0,
@@ -29,7 +29,7 @@
       "test": "02",
       "reason": [
         "TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*', 'a.example', 'b.example:*'], allowed_origins=['http://localhost', 'http://localhost:*', 'http://127.0.0.1', 'http://127.0.0.1:*', 'http://[::1]', 'http://[::1]:*', 'https://a.example', 'https://b.example:*']) is not TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*', 'a.example', 'b.example:*'], allowed_origins=['http://localhost', 'http://localhost:*', 'http://127.0.0.1', 'http://127.0.0.1:*', 'http://[::1]', 'http://[::1]:*', 'https://a.example', 'https://b.example:*'])",
-        "<ast.Call object at 0x7f451fd9d2d0> is not an instance of <class 'ast.Name'>"
+        "<ast.Call object at 0x7f283e850c90> is not an instance of <class 'ast.Name'>"
       ],
       "exit_code": 1
     },
@@ -146,7 +146,7 @@
       "status": "RED",
       "test": "01",
       "reason": [
-        "'mcp==1.29.1' not found in ['fastapi==0.141.1', 'starlette==1.3.1', 'uvicorn==0.31.1', 'httpx==0.27.2', 'asyncpg==0.30.0', 'mcp>=1.8.0', 'python-multipart>=0.0.6', 'pypdf>=4.0.0', 'python-docx>=1.1.0', 'openpyxl>=3.1.0', 'jieba>=0.42.1']"
+        "'mcp==1.30.0' not found in ['fastapi==0.141.1', 'starlette==1.3.1', 'uvicorn==0.31.1', 'httpx==0.27.2', 'asyncpg==0.30.0', 'mcp>=1.8.0', 'python-multipart>=0.0.6', 'pypdf>=4.0.0', 'python-docx>=1.1.0', 'openpyxl>=3.1.0', 'jieba>=0.42.1']"
       ],
       "exit_code": 1
     },
