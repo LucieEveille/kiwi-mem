@@ -170,7 +170,7 @@ class BuildGuards(unittest.TestCase):
 
     def test_T_BUILD_01_01_dependencies(self):
         text = (ROOT/'requirements.txt').read_text()
-        for name, version in [('mcp','1.29.1'), ('httpx','0.27.2'), ('uvicorn','0.31.1'),
+        for name, version in [('mcp','1.30.0'), ('httpx','0.27.2'), ('uvicorn','0.31.1'),
                               ('fastapi','0.141.1'), ('starlette','1.3.1')]:
             self.assertIn(name+'=='+version, text.splitlines())
             self.assertEqual(importlib.metadata.version(name), version)
@@ -180,6 +180,13 @@ class BuildGuards(unittest.TestCase):
         audit = json.loads(evidence.read_text())
         deps = audit['dependencies'] if isinstance(audit, dict) else audit
         self.assertTrue(deps, 'audit must include installed dependencies')
+        self.assertFalse([v for dep in deps for v in dep.get('vulns', [])])
+        # BUILD-02: the audit snapshot for the current pin is kept beside the BUILD-01 one.
+        evidence = ROOT/'docs/acceptance/evidence/kiwi_build_02_audit.json'
+        self.assertTrue(evidence.is_file(), 'zero-vulnerability audit evidence for the current mcp pin missing')
+        deps = json.loads(evidence.read_text())['dependencies']
+        self.assertIn(('mcp', '1.30.0'), [(dep['name'], dep['version']) for dep in deps])
+        self.assertFalse([dep['name'] for dep in deps if dep.get('skip_reason')])
         self.assertFalse([v for dep in deps for v in dep.get('vulns', [])])
 
     def test_T_BUILD_01_02_constructor(self):
@@ -344,7 +351,7 @@ class BuildGuards(unittest.TestCase):
 
     def test_T_BUILD_01_11_clients(self):
         # Target SDK compatibility must be tested with the actual target SDK.
-        self.assertEqual(importlib.metadata.version('mcp'),'1.29.1')
+        self.assertEqual(importlib.metadata.version('mcp'),'1.30.0')
         self.required('build_transport_security')
         from mcp.server.fastmcp import FastMCP
         import mcp_client
@@ -404,6 +411,81 @@ class BuildGuards(unittest.TestCase):
             outcome=fixture.run('--auto')
             self.assertEqual(outcome.returncode,1,outcome.stdout)
             self.assertEqual(fixture.head(),fixture.prev)
+
+    def test_T_BUILD_01_14_client_redirect_scope(self):
+        # BUILD-02: with the pinned SDK, kiwi's outbound MCP client follows a redirect
+        # only inside the configured endpoint's origin. Real SDK and real sockets on
+        # loopback; a different port is a different origin. No provider calls.
+        from mcp.server.fastmcp import FastMCP
+        from starlette.applications import Starlette
+        from starlette.responses import RedirectResponse
+        from starlette.routing import Mount, Route
+        import mcp_client
+        import uvicorn
+
+        @contextmanager
+        def serving(app, hits):
+            async def counted(scope, receive, send):
+                if scope['type'] == 'http':
+                    hits.append((scope['method'], scope['path']))
+                await app(scope, receive, send)
+            sock=socket.socket()
+            sock.bind(('127.0.0.1',0))
+            server=uvicorn.Server(uvicorn.Config(counted,log_level='error',lifespan='on', timeout_graceful_shutdown=1))
+            thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True)
+            thread.start()
+            try:
+                deadline=time.monotonic()+5
+                while not server.started and thread.is_alive() and time.monotonic()<deadline:
+                    time.sleep(.01)
+                self.assertTrue(server.started,'local server did not start')
+                yield sock.getsockname()[1]
+            finally:
+                server.should_exit=True
+                thread.join(timeout=5)
+                sock.close()
+                self.assertFalse(thread.is_alive(),'local server failed to stop')
+
+        def listed(url, transport):
+            try:
+                tools=asyncio.run(asyncio.wait_for(mcp_client._connect_and_list(url,transport),5))
+            except asyncio.TimeoutError:
+                return 'timeout'
+            return [tool.name for tool in tools]
+
+        for transport, path in (('streamable_http','/mcp'), ('sse','/sse')):
+            with self.subTest(transport=transport):
+                def sdk_app():
+                    sdk=FastMCP('BUILD redirect target',stateless_http=True,
+                                transport_security=self.access.build_transport_security())
+                    @sdk.tool()
+                    def build_ping() -> str:
+                        return 'pong'
+                    return sdk.streamable_http_app() if transport=='streamable_http' else sdk.sse_app()
+
+                # Cross-origin 307: the request must stop at the configured endpoint.
+                target_hits=[]; front_hits=[]
+                with serving(sdk_app(),target_hits) as target_port:
+                    async def away(request):
+                        return RedirectResponse(f'http://127.0.0.1:{target_port}{path}',status_code=307)
+                    front=Starlette(routes=[Route(path,away,methods=['GET','POST','DELETE'])])
+                    with serving(front,front_hits) as front_port:
+                        result=listed(f'http://127.0.0.1:{front_port}{path}',transport)
+                self.assertTrue(front_hits,'request never reached the redirecting endpoint')
+                self.assertEqual(target_hits,[],'cross-origin redirect was followed')
+                self.assertEqual(result,[])
+
+                # Same-origin 307: still followed, the tool list arrives.
+                inner=sdk_app(); same_hits=[]
+                async def alias(request):
+                    return RedirectResponse(path,status_code=307)
+                same=Starlette(routes=[Route('/alias',alias,methods=['GET','POST','DELETE']),Mount('/',app=inner)],
+                               lifespan=lambda app: inner.router.lifespan_context(app))
+                with serving(same,same_hits) as port:
+                    result=listed(f'http://127.0.0.1:{port}/alias',transport)
+                self.assertEqual(result,['build_ping'])
+                self.assertIn('/alias',[hit[1] for hit in same_hits])
+                self.assertIn(path,[hit[1] for hit in same_hits])
 
 
 if __name__ == '__main__':

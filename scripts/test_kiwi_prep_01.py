@@ -497,7 +497,7 @@ class DeliveryGuards(unittest.TestCase):
             'README.md':['不支持流式与 MCP'], 'README_EN.md':['2.0 MCP access controls'],
             '.env.example':['MCP_ALLOWED_HOSTS','MCP_ALLOWED_ORIGINS'],
             'docker-compose.yml':['MCP_ALLOWED_HOSTS','MCP_ALLOWED_ORIGINS'],
-            'requirements.txt':['fastapi==0.141.1','starlette==1.3.1','mcp==1.29.1','httpx==0.27.2','uvicorn==0.31.1'],
+            'requirements.txt':['fastapi==0.141.1','starlette==1.3.1','mcp==1.30.0','httpx==0.27.2','uvicorn==0.31.1'],
         }.items():
             with self.subTest(file=path):
                 self.assertTrue((ROOT/path).exists(),path+' missing')
