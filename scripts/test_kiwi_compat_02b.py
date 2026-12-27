@@ -556,6 +556,10 @@ async def cases():
     sent=str(c['bodies'][0].get('session_id'))
     equal('T-13','task:openrouter','upstream_gets_temporary_task_key',
           (sent.startswith('task-'),sent in ('c2b-body',hdr('cid','C2B-ID'))),(True,False),'FAIL')
+    # A task that also carries skip_system_prompt still has its reasoning effort cleared by that field.
+    c=await capture(task=True,payload={'skip_system_prompt':True,'reasoning_effort':'high'})
+    equal('T-13','task+skip+reasoning','reasoning_cleared_by_skip',
+          any(k in c['bodies'][0] for k in ('reasoning','reasoning_effort','thinking')),False)
 
 
 async def run(golden_output=None):

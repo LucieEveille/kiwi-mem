@@ -10,9 +10,9 @@ Supplement after adversarial review: twelve further mutations (K-14a to K-21)
 pair with the T-13 assertions, so each of those assertions is proven able to
 turn red. K-14a/K-14b mutate the CONFIG_SCHEMA defaults in config.py.
 
-Second supplement after the incremental review: fifteen more (K-22 to K-31)
+Second supplement after the incremental review: sixteen more (K-22 to K-32)
 for the stream path, the three header sources, ordinary-looking task values,
-the OpenRouter session field and upstream errors. Six earlier mutations gain
+the OpenRouter session field, upstream errors and reasoning with skip_system_prompt. Six earlier mutations gain
 the new assertions they must also turn red (K-09, K-15, K-16a, K-16b, K-17,
 K-20); none loses any.
 """
@@ -148,6 +148,8 @@ CASES = {
         ['T-13/upstream-error:N/task_error_handling_equal']),
     '31': spec('main.py', 'chat_completions', 'task session_id Assign; client conversation_id reused',
         ['T-13/task:openrouter/upstream_gets_temporary_task_key']),
+    '32': spec('main.py', 'chat_completions', '_apply_reasoning Call skip_prompt argument; tasks keep reasoning despite skip',
+        ['T-13/task+skip+reasoning/reasoning_cleared_by_skip']),
 }
 
 
@@ -428,6 +430,11 @@ def mutate(number, source):
         node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1 and same(n.targets[0],'session_id')
                  and has_text(n.value,'task-'))
         edits.append((node.value,f'conversation_id or ({ast.unparse(node.value)})'))
+    elif number == '32':
+        node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'_apply_reasoning')
+                 and any(same(a,'skip_prompt') for a in n.args))
+        require_task_scope(fn,nodes)
+        edits.append((one(a for a in node.args if same(a,'skip_prompt')),'skip_prompt and not task_request'))
     else:
         raise ValueError(number)
     hits=[dict(line=n.lineno,column=n.col_offset,original=ast.unparse(n),replacement=v) for n,v in edits]
