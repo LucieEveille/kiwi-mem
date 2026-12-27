@@ -75,13 +75,16 @@ def assertion_tags(group, path, name):
         or group == 'T-03' and name in ('bad_cid_falls_to_sid', 'dup_cid_first_valid')
         or group == 'T-04' and name == 'header_identity_is_hdr'
         or group == 'T-11' and name == 'hdr_identity'
-        or group == 'T-13' and name == 'header_identity_default_on'):
+        or group == 'T-13' and name in ('header_identity_default_on', 'openrouter_gets_hash_never_raw_value',
+                                        'dup_first_valid')):
         tags.add('hdr-id')
     if (group == 'T-06' and name in ('ledger_zero_rows', 'non_stream_zero_process_memories')
         or group == 'T-08' and name == 'dup_first_valid_is_task'
         or group == 'T-11' and name == 'task_bypass'
-        or group == 'T-13' and (name == 'task_signal_default_on'
-                                or name == 'task_wins' and path in ('task+conversation_id', 'task+project_id'))):
+        or group == 'T-13' and (name in ('task_signal_default_on', 'any_valid_value_is_task',
+                                         'task_wins_and_limit_kept')
+                                or name == 'task_wins' and path.split(':')[0] in ('task+conversation_id',
+                                                                                  'task+project_id'))):
         tags.add('task-ledger')
     if (group == 'T-06' and name == 'no_session_header_v2_on'
         or group == 'T-11' and name in ('task_bypass', 'baseline_unchanged[identity]')):
@@ -93,7 +96,8 @@ def assertion_tags(group, path, name):
         or group == 'T-10' and name == 'single_user_with_history_records'
         or group == 'T-11' and name in ('records_normally', 'baseline_unchanged[ledger]')
         or group == 'T-12' and name == 'chat_ledger_golden'
-        or group == 'T-12' and name == 'c2a_frames_choices[ev_memory]'):
+        or group == 'T-12' and name == 'c2a_frames_choices[ev_memory]'
+        or group == 'T-13' and name == 'normal_stream_records'):
         tags.add('single-user-ledger')
     if (group == 'T-06' and (name == 'collectors_zero_calls' or name == 'tools_passthrough_only' and path == 'T')
         or group == 'T-07' and path == 'e'
@@ -156,7 +160,8 @@ class CountedConnection:
 async def capture(*, path='N', headers=(), payload=None, task=False, v2=False,
                   identity_on=True, task_on=True, memory=False, dream=False,
                   seed=False, clean=True, fmt='openai', template=False,
-                  direct=False, disconnect=False, force=False, traditional=False, handoff=False):
+                  direct=False, disconnect=False, force=False, traditional=False, handoff=False,
+                  openrouter=False):
     if clean:
         await reset()
     values = dict(memory_enabled=str(memory).lower(), session_identity_v2_enabled=str(v2).lower(),
@@ -221,6 +226,18 @@ async def capture(*, path='N', headers=(), payload=None, task=False, v2=False,
         sent = json.loads(req.content)
         upstream_bodies.append(sent)
         request_bytes.append(req.content)
+        if fmt == 'anthropic' and sent.get('stream'):
+            # A JSON body here would leave the stream adapter with no text, so nothing could
+            # ever be recorded and every "zero ledger rows" check on this path would be vacuous.
+            events = [{'type':'message_start','message':{'id':'c2b-upstream','type':'message','role':'assistant',
+                       'model':MODEL,'content':[],'usage':{'input_tokens':1,'output_tokens':0}}},
+                      {'type':'content_block_start','index':0,'content_block':{'type':'text','text':''}},
+                      {'type':'content_block_delta','index':0,'delta':{'type':'text_delta','text':text}},
+                      {'type':'content_block_stop','index':0},
+                      {'type':'message_delta','delta':{'stop_reason':'end_turn'},'usage':{'output_tokens':1}},
+                      {'type':'message_stop'}]
+            raw = ''.join('event: '+e['type']+'\ndata: '+json.dumps(e)+'\n\n' for e in events)
+            return httpx.Response(200, content=raw.encode(), headers={'content-type':'text/event-stream'})
         if fmt == 'anthropic':
             return httpx.Response(200, json={'id':'c2b-upstream','type':'message','role':'assistant',
                 'model':MODEL,'content':[{'type':'text','text':text}], 'stop_reason':'end_turn',
@@ -245,7 +262,8 @@ async def capture(*, path='N', headers=(), payload=None, task=False, v2=False,
     search = AsyncMock(return_value=[SimpleNamespace(to_dict=lambda: {'title':'fixture','url':'https://example.invalid'})])
     processed = AsyncMock(side_effect=process)
     tool_spy = Mock(wraps=real_tools)
-    address = 'https://anthropic.example/v1' if fmt == 'anthropic' else 'https://relay.example/v1'
+    address = ('https://openrouter.ai/api/v1' if openrouter else
+               'https://anthropic.example/v1' if fmt == 'anthropic' else 'https://relay.example/v1')
     provider = dict(id=7, provider_id=7, name='fixture', provider_name='fixture',
                     api_base_url=address, api_key='c2b-fake-key', api_format=fmt, enabled=True)
     logs = io.StringIO()
@@ -493,6 +511,38 @@ async def cases():
           (len(c['records']),PERSONA in json.dumps(c['bodies']),c['bodies'][0].get('max_tokens')),(0,False,64),'FAIL')
     c=await capture(headers=[(HEADS['cid'],'C2B-PRIVATE-cid')])
     equal('T-13','logs','logs_no_header_hash',hdr('cid','C2B-PRIVATE-cid').rsplit('-',1)[1] in c['logs'],False)
+    # Second supplement (after the incremental review). The Anthropic stream arm above needs a
+    # positive control: an ordinary chat on the same path must record, or its zero rows prove nothing.
+    c=await capture(path='P',fmt='anthropic',payload={'model':'claude-c2b'})
+    equal('T-13','anthropic-stream','normal_stream_records',len(c['records']),2)
+    # Any valid nonempty value is a task; the stream path keeps the task signal and reads no scope.
+    for value in ('false','0','off'):
+        c=await capture(headers=[('X-Kiwi-Task',value)])
+        equal('T-13','task-value-'+value,'any_valid_value_is_task',len(c['records']),0,'FAIL')
+    for label,extra,seed in [('conversation_id',{'conversation_id':'c2b-body'},False),
+                             ('project_id',{'project_id':'c2b-live'},True)]:
+        c=await capture(path='P',task=True,memory=True,seed=seed,payload=extra)
+        equal('T-13','task+'+label+':P','task_wins',(len(c['records']),PERSONA in json.dumps(c['bodies'])),(0,False),'FAIL')
+    c=await capture(path='P',task=True)
+    equal('T-13','task:P','zero_scope_resolution',(c['scope'],c['metadata_queries']),(None,0),'FAIL')
+    # Every header source, stream and non-stream: logs carry neither the raw value nor any prefix
+    # of the hash, and an OpenRouter upstream receives the hashed identity, never the raw value.
+    for src,head in HEADS.items():
+        value='C2B-PRIVATE-'+src; digest=hdr(src,value).rsplit('-',1)[1]
+        for path in 'NP':
+            c=await capture(path=path,headers=[(head,value)])
+            equal('T-13',src+':'+path,'logs_no_header_value_or_hash_prefix',
+                  (value in c['logs'],digest[:8] in c['logs']),(False,False))
+            c=await capture(path=path,headers=[(head,value)],openrouter=True)
+            equal('T-13',src+':'+path,'openrouter_gets_hash_never_raw_value',
+                  (c['bodies'][0].get('session_id'),value in json.dumps(c['bodies'])),(hdr(src,value),False),'FAIL')
+    # The two rules T-03 and the first supplement checked for X-Conversation-Id only.
+    for src in ('sid','owc'):
+        c=await capture(headers=[(HEADS[src],'C2B-ID')],payload={'conversation_id':hdr('cid','C2B-ID')},seed=True)
+        equal('T-13','body+header:'+src,'body_identity_still_queries_metadata',
+              (c['scope'][2],c['metadata_queries']),('live_project',1))
+        c=await capture(headers=[(HEADS[src],''),(HEADS[src],'C2B-ID'),(HEADS[src],'C2B-OTHER')])
+        equal('T-13','repeat:'+src,'dup_first_valid',c['session'],hdr(src,'C2B-ID'),'FAIL')
 
 
 async def run(golden_output=None):

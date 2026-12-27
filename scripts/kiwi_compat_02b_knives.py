@@ -9,6 +9,11 @@ loopback disposable PostgreSQL configuration as the guards.
 Supplement after adversarial review: twelve further mutations (K-14a to K-21)
 pair with the T-13 assertions, so each of those assertions is proven able to
 turn red. K-14a/K-14b mutate the CONFIG_SCHEMA defaults in config.py.
+
+Second supplement after the incremental review: eleven more (K-22 to K-29) for
+the stream path, the three header sources, ordinary-looking task values and the
+OpenRouter session field. Six earlier mutations gain the new assertions they
+must also turn red (K-09, K-15, K-16a, K-16b, K-17, K-20); none loses any.
 """
 import argparse
 import ast
@@ -25,6 +30,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'a1b01a4b50f27d27bd165a4b359b4497c97e303d'
 PATHS = ('N', 'P', 'T')
+SOURCE_PATHS = [src + ':' + path for src in ('cid', 'sid', 'owc') for path in ('N', 'P')]
+LOG_IDS = [f'T-13/{arm}/logs_no_header_value_or_hash_prefix' for arm in SOURCE_PATHS]
 TAG_DICTIONARY = {'hdr-id', 'task-ledger', 'task-identity', 'row6',
                   'single-user-ledger', 'tool-collect', 'search', 'private-frames'}
 
@@ -70,7 +77,7 @@ CASES = {
     '08': spec('main.py', '_resolve_task_signal', 'nonempty predicate',
         ['T-08/empty/empty_is_normal','T-08/blank/blank_is_normal']),
     '09': spec('main.py', 'chat_completions', 'two print Calls: task_request and session_from_header, each unique',
-        ids('T-12', ['cid','sid','owc','task'], ['logs_no_header_values'])),
+        ids('T-12', ['cid','sid','owc','task'], ['logs_no_header_values']) + LOG_IDS),
     '10a': spec('main.py', 'chat_completions', 'session_header_identity_enabled config Await',
         ['T-11/row4/header_ignored'], tags=['row6']),
     '10b': spec('main.py', 'chat_completions', 'task_signal_enabled config Await',
@@ -88,25 +95,49 @@ CASES = {
     '14b': spec('config.py', '<module>', 'CONFIG_SCHEMA task_signal_enabled default literal',
         ['T-13/default/task_signal_default_on']),
     '15': spec('main.py', 'chat_completions', 'identity_source IfExp Assign testing body before header',
-        ids('T-13', ['body+header'], ['body_identity_still_queries_metadata','no_header_event_for_body_identity'])),
+        ids('T-13', ['body+header'], ['body_identity_still_queries_metadata','no_header_event_for_body_identity']) +
+        ids('T-13', ['body+header:sid','body+header:owc'], ['body_identity_still_queries_metadata'])),
     '16a': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with conversation_id',
-        ['T-13/task+conversation_id/task_wins']),
+        ids('T-13', ['task+conversation_id','task+conversation_id:P'], ['task_wins'])),
     '16b': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with project_id',
-        ['T-13/task+project_id/task_wins']),
+        ids('T-13', ['task+project_id','task+project_id:P'], ['task_wins'])),
     '16c': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with skip_system_prompt',
         ['T-13/task+skip_system_prompt/task_wins']),
     '16d': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost on claude stream',
         ['T-13/task+anthropic-stream/task_wins_and_limit_kept']),
     '17': spec('main.py', 'chat_completions', 'task scope_values Tuple literal with scope_task_request',
-        ['T-13/task/zero_scope_resolution']),
+        ids('T-13', ['task','task:P'], ['zero_scope_resolution'])),
     '18': spec('main.py', 'chat_completions', 'stream If whose body sets stream_options include_usage',
         ['T-13/task/stream_gets_include_usage']),
     '19': spec('main.py', 'stream_and_capture', 'to_anthropic_request Call out_limit keyword',
         ['T-13/task+anthropic-stream/task_wins_and_limit_kept']),
     '20': spec('main.py', 'chat_completions', 'session_from_header print Call',
-        ['T-13/logs/logs_no_header_hash']),
+        ['T-13/logs/logs_no_header_hash'] + LOG_IDS),
     '21': spec('main.py', 'chat_completions', 'identity_source == header If around session_from_header print',
         ['T-13/body+header/no_header_event_for_body_identity']),
+    # Second supplement: one mutation per dimension the new assertions add.
+    '22': spec('main.py', 'chat_completions', 'record_events = not memory_bypass Assign; Anthropic stream tasks recorded',
+        ['T-13/task+anthropic-stream/task_wins_and_limit_kept']),
+    '23': spec('main.py', '_resolve_task_signal', 'If test with the 64 limit; false/0/off no longer a task',
+        ids('T-13', ['task-value-false','task-value-0','task-value-off'], ['any_valid_value_is_task'])),
+    '24': spec('main.py', 'chat_completions', '_apply_openrouter_sticky_routing Call session argument',
+        ids('T-13', SOURCE_PATHS, ['openrouter_gets_hash_never_raw_value'])),
+    '25a': spec('main.py', 'chat_completions', 'session_from_header print Call; truncated identity',
+        LOG_IDS),
+    '25b': spec('main.py', 'chat_completions', 'session_from_header print Call; identity for sid/owc only',
+        [i for i in LOG_IDS if '/cid:' not in i]),
+    '25c': spec('main.py', 'chat_completions', 'session_from_header print Call; raw value on streams only',
+        [i for i in LOG_IDS if ':P/' in i]),
+    '26a': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost on stream with conversation_id',
+        ['T-13/task+conversation_id:P/task_wins']),
+    '26b': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost on stream with project_id',
+        ['T-13/task+project_id:P/task_wins']),
+    '27': spec('main.py', 'chat_completions', 'identity_source IfExp Assign; sid/owc header outranks the body',
+        ids('T-13', ['body+header:sid','body+header:owc'], ['body_identity_still_queries_metadata'])),
+    '28': spec('main.py', 'chat_completions', 'task scope_values Tuple literal; scope read on streams only',
+        ['T-13/task:P/zero_scope_resolution']),
+    '29': spec('main.py', '_resolve_header_identity', 'For over headers.getlist; sid/owc examine the first value only',
+        ids('T-13', ['repeat:sid','repeat:owc'], ['dup_first_valid'])),
 }
 
 
@@ -162,6 +193,12 @@ def require_task_scope(fn, nodes):
     if not (any(a.arg=='task_request' for a in arguments)
             or any(isinstance(n,ast.Name) and n.id=='task_request' for n in nodes)):
         raise AnchorLost('task_request is not in scope')
+
+
+def require_name(nodes, name):
+    """Same reasoning for any other name the replacement reads."""
+    if not any(isinstance(n,ast.Name) and n.id==name for n in nodes):
+        raise AnchorLost(name+' is not in scope')
 
 
 def replace(source, node, expression):
@@ -224,10 +261,11 @@ def mutate(number, source):
     elif number == '04':
         node=one(n for n in nodes if isinstance(n,ast.Compare) and same(n,'identity_source == "header"'))
         edits.append((node,'False'))
-    elif number in ('05','11'):
+    elif number in ('05','11','22'):
         node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1
                  and same(n.targets[0],'record_events') and same(n.value,'not memory_bypass'))
-        value='not skip_prompt' if number=='05' else 'not memory_bypass and _count_real_user_messages(messages) > 1'
+        value={'05':'not skip_prompt','11':'not memory_bypass and _count_real_user_messages(messages) > 1',
+               '22':'not memory_bypass or bool(task_request and is_anthropic_fmt and body.get("stream"))'}[number]
         edits.append((node.value,value))
     elif number == '06':
         def tools_first(n):
@@ -300,21 +338,24 @@ def mutate(number, source):
                 and isinstance(inner,ast.IfExp) and same(inner.body,'"header"')):
             raise AnchorLost('identity_source does not test the body before the header')
         edits.append((outer,f'"header" if {ast.unparse(inner.test)} else "body" if conversation_id else {ast.unparse(inner.orelse)}'))
-    elif number in ('16a','16b','16c','16d'):
+    elif number in ('16a','16b','16c','16d','26a','26b'):
         node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1 and same(n.targets[0],'task_request')
                  and isinstance(n.value,ast.BoolOp) and isinstance(n.value.op,ast.And)
                  and any(isinstance(v,ast.Call) and same(v.func,'_resolve_task_signal') for v in n.value.values))
         lost={'16a':'not body.get("conversation_id")','16b':'not body.get("project_id")',
               '16c':'not body.get("skip_system_prompt")',
-              '16d':'not (body.get("stream") and "claude" in str(body.get("model")))'}[number]
+              '16d':'not (body.get("stream") and "claude" in str(body.get("model")))',
+              '26a':'not (body.get("conversation_id") and body.get("stream"))',
+              '26b':'not (body.get("project_id") and body.get("stream"))'}[number]
         edits.append((node.value,f'({ast.unparse(node.value)}) and {lost}'))
-    elif number == '17':
+    elif number in ('17','28'):
         # Keep the task tuple as the value; only add the scope read the task branch must not make.
         node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1 and same(n.targets[0],'scope_values')
                  and isinstance(n.value,ast.Tuple) and has_const(n.value,'scope_task_request'))
         call=one(n for n in nodes if isinstance(n,ast.Await) and isinstance(n.value,ast.Call)
                  and same(n.value.func,'resolve_scope_snapshot'))
-        edits.append((node.value,f'({ast.unparse(call)}, {ast.unparse(node.value)})[1]'))
+        read=ast.unparse(call) if number=='17' else f'{ast.unparse(call)} if body.get("stream") else None'
+        edits.append((node.value,f'({read}, {ast.unparse(node.value)})[1]'))
     elif number == '18':
         node=one(n for n in nodes if isinstance(n,ast.If) and same(n.test,'body.get("stream")')
                  and any(has_const(stmt,'include_usage') for stmt in n.body))
@@ -326,14 +367,38 @@ def mutate(number, source):
         require_task_scope(fn,nodes)
         keyword=one(k for k in node.keywords if k.arg=='out_limit')
         edits.append((keyword.value,'None if task_request else '+ast.unparse(keyword.value)))
-    elif number == '20':
+    elif number in ('20','25a','25b','25c'):
         node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'print') and n.args
                  and has_text(n.args[0],'event=session_from_header'))
-        edits.append((node.args[0],f'({ast.unparse(node.args[0])}) + " id=" + str(session_id)'))
+        extra={'20':'" id=" + str(session_id)',
+               '25a':'" id=" + str(session_id)[:20]',
+               '25b':'("" if header_identity[0] == "cid" else " id=" + str(session_id))',
+               '25c':'(" id=" + str(header_identity[1]) if body.get("stream") else "")'}[number]
+        edits.append((node.args[0],f'({ast.unparse(node.args[0])}) + {extra}'))
     elif number == '21':
         node=one(n for n in nodes if isinstance(n,ast.If) and same(n.test,'identity_source == "header"')
                  and any(has_text(stmt,'event=session_from_header') for stmt in n.body))
         edits.append((node.test,'header_identity[0] is not None'))
+    elif number == '23':
+        node=one(n for n in nodes if isinstance(n,ast.If) and has_const(n.test,64)
+                 and any(isinstance(v,ast.Call) and same(v.func,'len') for v in ast.walk(n.test)))
+        edits.append((node.test,f'({ast.unparse(node.test)}) and value.lower() not in ("false", "0", "off")'))
+    elif number == '24':
+        node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'_apply_openrouter_sticky_routing')
+                 and n.args and same(n.args[-1],'session_id'))
+        require_name(nodes,'header_identity')
+        edits.append((node.args[-1],'header_identity[1] or session_id'))
+    elif number == '27':
+        node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1
+                 and same(n.targets[0],'identity_source') and isinstance(n.value,ast.IfExp))
+        if not (same(node.value.body,'"body"') and same(node.value.test,'conversation_id')):
+            raise AnchorLost('identity_source does not test the body first')
+        edits.append((node.value,f'"header" if header_identity[0] in ("sid", "owc") else {ast.unparse(node.value)}'))
+    elif number == '29':
+        node=one(n for n in nodes if isinstance(n,ast.For) and isinstance(n.iter,ast.Call)
+                 and isinstance(n.iter.func,ast.Attribute) and n.iter.func.attr=='getlist')
+        values=ast.unparse(node.iter)
+        edits.append((node.iter,f'({values} if src == "cid" else {values}[:1])'))
     else:
         raise ValueError(number)
     hits=[dict(line=n.lineno,column=n.col_offset,original=ast.unparse(n),replacement=v) for n,v in edits]
