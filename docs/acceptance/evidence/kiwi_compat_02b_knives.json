@@ -1,15 +1,15 @@
 {
   "ticket": "COMPAT-02-B",
   "base": "a1b01a4b50f27d27bd165a4b359b4497c97e303d",
-  "head": "7b42602bf600462afa20f2819960439a3dd6632e",
+  "head": "2be4ecf2c5524294eda4ac7c0f43a9a2e98f69e0",
   "source_blobs": {
     "main.py": "6fd88409fc3efa7bbd5bc4783090946627f94eb5",
     "database.py": "2e9c8589d32379cfcf803727f74329ada45d13cd",
     "config.py": "7ecbdaaa1972ee51cb87bbbf1dc797fcb517a9d7",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
-    "scripts/test_kiwi_compat_02b.py": "8133fc4d5a05ea703e62845f2ac1bb483bdc3d94",
-    "scripts/kiwi_compat_02b_knives.py": "1a48c2d1452b4ebc820f92be4a220f67d49a9dee",
+    "scripts/test_kiwi_compat_02b.py": "31f8eac0d3c0477c8ef8a66837c37a7da0a68936",
+    "scripts/kiwi_compat_02b_knives.py": "7f447de0065c6be8983d5f484c873bf27803ac39",
     ".github/workflows/ci.yml": "ef572d5c985ff45d81e2b29699f0dbc4a218cd53"
   },
   "knives": [
@@ -53,7 +53,8 @@
         "T-03/repeat/dup_cid_first_valid",
         "T-04/header/header_identity_is_hdr",
         "T-11/row1/hdr_identity",
-        "T-11/row5/hdr_identity"
+        "T-11/row5/hdr_identity",
+        "T-13/default/header_identity_default_on"
       ],
       "A": [
         "T-01/cid/hdr_shape",
@@ -74,14 +75,15 @@
         "T-03/repeat/dup_cid_first_valid",
         "T-04/header/header_identity_is_hdr",
         "T-11/row1/hdr_identity",
-        "T-11/row5/hdr_identity"
+        "T-11/row5/hdr_identity",
+        "T-13/default/header_identity_default_on"
       ],
       "anchors": [
         {
           "line": 2128,
           "column": 15,
-          "original": "f\"hdr-{src}-{hashlib.sha256(value.encode('utf-8')).hexdigest()[:24]}\"",
-          "replacement": "f\"hdr-{hashlib.sha256(value.encode('utf-8')).hexdigest()[:24]}\""
+          "original": "f'hdr-{src}-{hashlib.sha256(value.encode('utf-8')).hexdigest()[:24]}'",
+          "replacement": "f'hdr-{hashlib.sha256(value.encode('utf-8')).hexdigest()[:24]}'"
         }
       ],
       "status": "RED",
@@ -256,7 +258,10 @@
         "T-06/T/ledger_zero_rows",
         "T-08/repeat/dup_first_valid_is_task",
         "T-11/row2/task_bypass",
-        "T-11/row3/task_bypass"
+        "T-11/row3/task_bypass",
+        "T-13/default/task_signal_default_on",
+        "T-13/task+conversation_id/task_wins",
+        "T-13/task+project_id/task_wins"
       ],
       "A": [
         "T-06/N/ledger_zero_rows",
@@ -265,7 +270,10 @@
         "T-06/T/ledger_zero_rows",
         "T-08/repeat/dup_first_valid_is_task",
         "T-11/row2/task_bypass",
-        "T-11/row3/task_bypass"
+        "T-11/row3/task_bypass",
+        "T-13/default/task_signal_default_on",
+        "T-13/task+conversation_id/task_wins",
+        "T-13/task+project_id/task_wins"
       ],
       "anchors": [
         {
@@ -308,7 +316,8 @@
         "T-06/T/collectors_zero_calls",
         "T-06/T/tools_passthrough_only",
         "T-06/traditional/collectors_zero_calls",
-        "T-07/e/task_never_enters_tool_loop"
+        "T-07/e/task_never_enters_tool_loop",
+        "T-13/task+skip_system_prompt/task_wins"
       ],
       "A": [
         "T-06/N/collectors_zero_calls",
@@ -323,7 +332,8 @@
         "T-06/T/zero_ev_tool",
         "T-06/T/zero_kiwi_private_frames",
         "T-06/traditional/collectors_zero_calls",
-        "T-07/e/task_never_enters_tool_loop"
+        "T-07/e/task_never_enters_tool_loop",
+        "T-13/task+skip_system_prompt/task_wins"
       ],
       "anchors": [
         {
@@ -760,6 +770,380 @@
       "identity_sets_equal": true,
       "missing_M": [],
       "outside_M_A": []
+    },
+    {
+      "id": "K-14a",
+      "file": "config.py",
+      "scope": "<module>",
+      "locator": "CONFIG_SCHEMA session_header_identity_enabled default literal",
+      "M": [
+        "T-13/default/header_identity_default_on"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/default/header_identity_default_on"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 129,
+          "column": 44,
+          "original": "'true'",
+          "replacement": "\"false\""
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-14b",
+      "file": "config.py",
+      "scope": "<module>",
+      "locator": "CONFIG_SCHEMA task_signal_enabled default literal",
+      "M": [
+        "T-13/default/task_signal_default_on"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/default/task_signal_default_on"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 130,
+          "column": 32,
+          "original": "'true'",
+          "replacement": "\"false\""
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-15",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "identity_source IfExp Assign testing body before header",
+      "M": [
+        "T-13/body+header/body_identity_still_queries_metadata",
+        "T-13/body+header/no_header_event_for_body_identity"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/body+header/body_identity_still_queries_metadata",
+        "T-13/body+header/no_header_event_for_body_identity"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2296,
+          "column": 26,
+          "original": "'body' if conversation_id else 'header' if header_identity[0] is not None else 'generated'",
+          "replacement": "\"header\" if header_identity[0] is not None else \"body\" if conversation_id else 'generated'"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-16a",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "task_request BoolOp Assign; signal lost with conversation_id",
+      "M": [
+        "T-13/task+conversation_id/task_wins"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task+conversation_id/task_wins"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2182,
+          "column": 19,
+          "original": "await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)",
+          "replacement": "(await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)) and not body.get(\"conversation_id\")"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-16b",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "task_request BoolOp Assign; signal lost with project_id",
+      "M": [
+        "T-13/task+project_id/task_wins"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task+project_id/task_wins"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2182,
+          "column": 19,
+          "original": "await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)",
+          "replacement": "(await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)) and not body.get(\"project_id\")"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-16c",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "task_request BoolOp Assign; signal lost with skip_system_prompt",
+      "M": [
+        "T-13/task+skip_system_prompt/task_wins"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task+skip_system_prompt/task_wins"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2182,
+          "column": 19,
+          "original": "await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)",
+          "replacement": "(await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)) and not body.get(\"skip_system_prompt\")"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-16d",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "task_request BoolOp Assign; signal lost on claude stream",
+      "M": [
+        "T-13/task+anthropic-stream/task_wins_and_limit_kept"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task+anthropic-stream/task_wins_and_limit_kept"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2182,
+          "column": 19,
+          "original": "await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)",
+          "replacement": "(await get_config_bool('task_signal_enabled', fallback=True) and _resolve_task_signal(request.headers)) and not (body.get(\"stream\") and \"claude\" in str(body.get(\"model\")))"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-17",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "task scope_values Tuple literal with scope_task_request",
+      "M": [
+        "T-13/task/zero_scope_resolution"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task/zero_scope_resolution"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2293,
+          "column": 23,
+          "original": "(True, None, 'global', None, 'scope_task_request')",
+          "replacement": "(await resolve_scope_snapshot(session_id, client_gave_conv_id=client_gave_conv_id, project_id_present=project_id_present, payload_project_id=raw_project_id, identity_source=identity_source), (True, None, 'global', None, 'scope_task_request'))[1]"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-18",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "stream If whose body sets stream_options include_usage",
+      "M": [
+        "T-13/task/stream_gets_include_usage"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task/stream_gets_include_usage"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2603,
+          "column": 7,
+          "original": "body.get('stream')",
+          "replacement": "body.get(\"stream\") and not task_request"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-19",
+      "file": "main.py",
+      "scope": "stream_and_capture",
+      "locator": "to_anthropic_request Call out_limit keyword",
+      "M": [
+        "T-13/task+anthropic-stream/task_wins_and_limit_kept"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/task+anthropic-stream/task_wins_and_limit_kept"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 3816,
+          "column": 61,
+          "original": "out_limit",
+          "replacement": "None if task_request else out_limit"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-20",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "session_from_header print Call",
+      "M": [
+        "T-13/logs/logs_no_header_hash"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/logs/logs_no_header_hash"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2298,
+          "column": 18,
+          "original": "f'event=session_from_header source={header_identity[0]} increment=1'",
+          "replacement": "(f'event=session_from_header source={header_identity[0]} increment=1') + \" id=\" + str(session_id)"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-21",
+      "file": "main.py",
+      "scope": "chat_completions",
+      "locator": "identity_source == header If around session_from_header print",
+      "M": [
+        "T-13/body+header/no_header_event_for_body_identity"
+      ],
+      "explicit_A": [],
+      "A_tags": [],
+      "tag_group": null,
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/body+header/no_header_event_for_body_identity"
+      ],
+      "A": [],
+      "anchors": [
+        {
+          "line": 2297,
+          "column": 11,
+          "original": "identity_source == 'header'",
+          "replacement": "header_identity[0] is not None"
+        }
+      ],
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
     }
   ],
   "preflight": {
@@ -767,12 +1151,12 @@
     "complete": true,
     "green": true,
     "counts": {
-      "PASS": 50,
+      "PASS": 58,
       "FAIL": 0,
       "ERROR": 0
     },
     "assertion_counts": {
-      "PASS": 114,
+      "PASS": 125,
       "FAIL": 0,
       "ERROR": 0
     }
@@ -782,7 +1166,7 @@
   "temporary_sources_restored": true,
   "status": "PASS",
   "counts": {
-    "RED": 18
+    "RED": 30
   },
   "checkout_clean_after": true
 }
