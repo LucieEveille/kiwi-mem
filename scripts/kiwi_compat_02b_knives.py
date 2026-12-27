@@ -5,6 +5,10 @@ Locate every anchor even on the red Stage A tree (ANCHOR_LOST is evidence,
 never RED). Mutations run only after a green preflight, in a git-archive
 temporary checkout. The active checkout is never mutated. Requires the same
 loopback disposable PostgreSQL configuration as the guards.
+
+Supplement after adversarial review: twelve further mutations (K-14a to K-21)
+pair with the T-13 assertions, so each of those assertions is proven able to
+turn red. K-14a/K-14b mutate the CONFIG_SCHEMA defaults in config.py.
 """
 import argparse
 import ast
@@ -78,6 +82,31 @@ CASES = {
     '13': spec('main.py', 'chat_completions', 'force-search BoolOp with not task_request',
         ids('T-06',PATHS,['web_search_true_zero_search']) + ids('T-06',['P','T'],['zero_ev_tool']),
         tags=['private-frames']),
+    # Supplement: one or more mutations per T-13 assertion.
+    '14a': spec('config.py', '<module>', 'CONFIG_SCHEMA session_header_identity_enabled default literal',
+        ['T-13/default/header_identity_default_on']),
+    '14b': spec('config.py', '<module>', 'CONFIG_SCHEMA task_signal_enabled default literal',
+        ['T-13/default/task_signal_default_on']),
+    '15': spec('main.py', 'chat_completions', 'identity_source IfExp Assign testing body before header',
+        ids('T-13', ['body+header'], ['body_identity_still_queries_metadata','no_header_event_for_body_identity'])),
+    '16a': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with conversation_id',
+        ['T-13/task+conversation_id/task_wins']),
+    '16b': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with project_id',
+        ['T-13/task+project_id/task_wins']),
+    '16c': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with skip_system_prompt',
+        ['T-13/task+skip_system_prompt/task_wins']),
+    '16d': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost on claude stream',
+        ['T-13/task+anthropic-stream/task_wins_and_limit_kept']),
+    '17': spec('main.py', 'chat_completions', 'task scope_values Tuple literal with scope_task_request',
+        ['T-13/task/zero_scope_resolution']),
+    '18': spec('main.py', 'chat_completions', 'stream If whose body sets stream_options include_usage',
+        ['T-13/task/stream_gets_include_usage']),
+    '19': spec('main.py', 'stream_and_capture', 'to_anthropic_request Call out_limit keyword',
+        ['T-13/task+anthropic-stream/task_wins_and_limit_kept']),
+    '20': spec('main.py', 'chat_completions', 'session_from_header print Call',
+        ['T-13/logs/logs_no_header_hash']),
+    '21': spec('main.py', 'chat_completions', 'identity_source == header If around session_from_header print',
+        ['T-13/body+header/no_header_event_for_body_identity']),
 }
 
 
@@ -123,6 +152,18 @@ def has_const(node, value):
     return any(isinstance(n,ast.Constant) and n.value == value for n in ast.walk(node))
 
 
+def has_text(node, text):
+    return any(isinstance(n,ast.Constant) and isinstance(n.value,str) and text in n.value for n in ast.walk(node))
+
+
+def require_task_scope(fn, nodes):
+    """A mutation that reads task_request is meaningless where the name does not exist (Stage A)."""
+    arguments=[*fn.args.posonlyargs,*fn.args.args,*fn.args.kwonlyargs]
+    if not (any(a.arg=='task_request' for a in arguments)
+            or any(isinstance(n,ast.Name) and n.id=='task_request' for n in nodes)):
+        raise AnchorLost('task_request is not in scope')
+
+
 def replace(source, node, expression):
     lines = source.encode('utf-8').splitlines(keepends=True)
     start = sum(map(len,lines[:node.lineno-1])) + node.col_offset
@@ -142,8 +183,9 @@ def comparison_without(node, predicate):
 
 def mutate(number, source):
     rule = CASES[number]
-    fn = function(ast.parse(source),rule['scope'])
-    nodes = list(lexical_nodes(fn))
+    tree = ast.parse(source)
+    fn = None if rule['scope'] == '<module>' else function(tree,rule['scope'])
+    nodes = list(ast.walk(tree)) if fn is None else list(lexical_nodes(fn))
     edits = []
     if number == '01':
         node = one(n for n in nodes if isinstance(n,ast.JoinedStr)
@@ -241,6 +283,57 @@ def mutate(number, source):
                  and any(same(v,'do_search_force') for v in n.values))
         changed=copy.deepcopy(node); changed.values=[v for v in changed.values if not same(v,'not task_request')]
         edits.append((node,ast.unparse(changed)))
+    elif number in ('14a','14b'):
+        key='session_header_identity_enabled' if number=='14a' else 'task_signal_enabled'
+        schema=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1
+                   and same(n.targets[0],'CONFIG_SCHEMA') and isinstance(n.value,ast.Dict))
+        entry=one(v for k,v in zip(schema.value.keys,schema.value.values)
+                  if isinstance(k,ast.Constant) and k.value==key)
+        if not isinstance(entry,ast.Tuple) or len(entry.elts)<2 or not same(entry.elts[1],'"true"'):
+            raise AnchorLost('schema default is not the literal "true"')
+        edits.append((entry.elts[1],'"false"'))
+    elif number == '15':
+        node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1
+                 and same(n.targets[0],'identity_source') and isinstance(n.value,ast.IfExp))
+        outer=node.value; inner=outer.orelse
+        if not (same(outer.body,'"body"') and same(outer.test,'conversation_id')
+                and isinstance(inner,ast.IfExp) and same(inner.body,'"header"')):
+            raise AnchorLost('identity_source does not test the body before the header')
+        edits.append((outer,f'"header" if {ast.unparse(inner.test)} else "body" if conversation_id else {ast.unparse(inner.orelse)}'))
+    elif number in ('16a','16b','16c','16d'):
+        node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1 and same(n.targets[0],'task_request')
+                 and isinstance(n.value,ast.BoolOp) and isinstance(n.value.op,ast.And)
+                 and any(isinstance(v,ast.Call) and same(v.func,'_resolve_task_signal') for v in n.value.values))
+        lost={'16a':'not body.get("conversation_id")','16b':'not body.get("project_id")',
+              '16c':'not body.get("skip_system_prompt")',
+              '16d':'not (body.get("stream") and "claude" in str(body.get("model")))'}[number]
+        edits.append((node.value,f'({ast.unparse(node.value)}) and {lost}'))
+    elif number == '17':
+        # Keep the task tuple as the value; only add the scope read the task branch must not make.
+        node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1 and same(n.targets[0],'scope_values')
+                 and isinstance(n.value,ast.Tuple) and has_const(n.value,'scope_task_request'))
+        call=one(n for n in nodes if isinstance(n,ast.Await) and isinstance(n.value,ast.Call)
+                 and same(n.value.func,'resolve_scope_snapshot'))
+        edits.append((node.value,f'({ast.unparse(call)}, {ast.unparse(node.value)})[1]'))
+    elif number == '18':
+        node=one(n for n in nodes if isinstance(n,ast.If) and same(n.test,'body.get("stream")')
+                 and any(has_const(stmt,'include_usage') for stmt in n.body))
+        require_task_scope(fn,nodes)
+        edits.append((node.test,'body.get("stream") and not task_request'))
+    elif number == '19':
+        node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'to_anthropic_request')
+                 and any(k.arg=='out_limit' for k in n.keywords))
+        require_task_scope(fn,nodes)
+        keyword=one(k for k in node.keywords if k.arg=='out_limit')
+        edits.append((keyword.value,'None if task_request else '+ast.unparse(keyword.value)))
+    elif number == '20':
+        node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'print') and n.args
+                 and has_text(n.args[0],'event=session_from_header'))
+        edits.append((node.args[0],f'({ast.unparse(node.args[0])}) + " id=" + str(session_id)'))
+    elif number == '21':
+        node=one(n for n in nodes if isinstance(n,ast.If) and same(n.test,'identity_source == "header"')
+                 and any(has_text(stmt,'event=session_from_header') for stmt in n.body))
+        edits.append((node.test,'header_identity[0] is not None'))
     else:
         raise ValueError(number)
     hits=[dict(line=n.lineno,column=n.col_offset,original=ast.unparse(n),replacement=v) for n,v in edits]
@@ -277,7 +370,7 @@ def identities(report, key):
 
 
 def complete(report, baseline=None):
-    if not report or {r.get('group') for r in report.get('assertions',[])} != {f'T-{i:02d}' for i in range(13)}:
+    if not report or {r.get('group') for r in report.get('assertions',[])} != {f'T-{i:02d}' for i in range(14)}:
         return False
     for key,count_key in (('arms','counts'),('assertions','assertion_counts')):
         rows=report.get(key,[])
@@ -336,7 +429,7 @@ def main(output):
         green=rc==0 and valid and baseline['assertion_counts']['FAIL']==0
         ledger['preflight']=dict(returncode=rc,complete=valid,green=green,
                                  counts=(baseline or {}).get('counts'),assertion_counts=(baseline or {}).get('assertion_counts'))
-        originals={p:(root/p).read_text(encoding='utf-8') for p in ('main.py','database.py')}
+        originals={p:(root/p).read_text(encoding='utf-8') for p in ('main.py','database.py','config.py')}
         for number,rule in CASES.items():
             entry=dict(id='K-'+number,**rule,returncode=None,behavioural=False,environmental=[],actual_FAIL=[])
             ledger['knives'].append(entry)

@@ -74,11 +74,14 @@ def assertion_tags(group, path, name):
         or group == 'T-02'
         or group == 'T-03' and name in ('bad_cid_falls_to_sid', 'dup_cid_first_valid')
         or group == 'T-04' and name == 'header_identity_is_hdr'
-        or group == 'T-11' and name == 'hdr_identity'):
+        or group == 'T-11' and name == 'hdr_identity'
+        or group == 'T-13' and name == 'header_identity_default_on'):
         tags.add('hdr-id')
     if (group == 'T-06' and name in ('ledger_zero_rows', 'non_stream_zero_process_memories')
         or group == 'T-08' and name == 'dup_first_valid_is_task'
-        or group == 'T-11' and name == 'task_bypass'):
+        or group == 'T-11' and name == 'task_bypass'
+        or group == 'T-13' and (name == 'task_signal_default_on'
+                                or name == 'task_wins' and path in ('task+conversation_id', 'task+project_id'))):
         tags.add('task-ledger')
     if (group == 'T-06' and name == 'no_session_header_v2_on'
         or group == 'T-11' and name in ('task_bypass', 'baseline_unchanged[identity]')):
@@ -93,7 +96,8 @@ def assertion_tags(group, path, name):
         or group == 'T-12' and name == 'c2a_frames_choices[ev_memory]'):
         tags.add('single-user-ledger')
     if (group == 'T-06' and (name == 'collectors_zero_calls' or name == 'tools_passthrough_only' and path == 'T')
-        or group == 'T-07' and path == 'e'):
+        or group == 'T-07' and path == 'e'
+        or group == 'T-13' and path == 'task+skip_system_prompt'):
         tags.add('tool-collect')
     if group == 'T-06' and name in ('web_search_true_zero_search', 'zero_ev_tool'):
         tags.add('search')
@@ -162,6 +166,11 @@ async def capture(*, path='N', headers=(), payload=None, task=False, v2=False,
                   web_search_mode='off', search_engine='fixture', search_api_key='fixture',
                   prompt_cache_enabled='false', reasoning_effort='off',
                   memory_event_ledger_write_enabled='true')
+    # identity_on / task_on = None: write no row, so CONFIG_SCHEMA's default decides (T-13/default).
+    if identity_on is None:
+        del values['session_header_identity_enabled']
+    if task_on is None:
+        del values['task_signal_enabled']
     for key, value in values.items():
         await dbtest._upsert_config(key, value)
     if seed:
@@ -456,6 +465,34 @@ async def cases():
         equal('T-12','frames','c2a_frames_choices['+key+']',
               (len(found),[sorted(e) for e in found],[e.get('choices') for e in found]),
               (1,[sorted([key,'choices'])],[[]]))
+    # T-13 (supplement after adversarial review): promises the earlier groups left unguarded.
+    # Switch defaults with no config row; body identity alongside a session header; the task
+    # signal winning over conversation_id / project_id / skip_system_prompt and on the Anthropic
+    # stream path; no scope read for tasks; include_usage added for task streams; no hash in logs.
+    c=await capture(headers=[(HEADS['cid'],'C2B-ID')],identity_on=None,task_on=None)
+    equal('T-13','default','header_identity_default_on',c['session'],hdr('cid','C2B-ID'),'FAIL')
+    c=await capture(task=True,identity_on=None,task_on=None)
+    equal('T-13','default','task_signal_default_on',len(c['records']),0,'FAIL')
+    c=await capture(headers=[(HEADS['cid'],'C2B-ID')],payload={'conversation_id':hdr('cid','C2B-ID')},seed=True)
+    equal('T-13','body+header','body_identity_still_queries_metadata',
+          (c['scope'][2],c['metadata_queries']),('live_project',1))
+    equal('T-13','body+header','no_header_event_for_body_identity','event=session_from_header' in c['logs'],False)
+    for label,extra,seed in [('conversation_id',{'conversation_id':'c2b-body'},False),
+                             ('project_id',{'project_id':'c2b-live'},True)]:
+        c=await capture(task=True,memory=True,seed=seed,payload=extra)
+        equal('T-13','task+'+label,'task_wins',(len(c['records']),PERSONA in json.dumps(c['bodies'])),(0,False),'FAIL')
+    c=await capture(path='T',task=True,payload={'skip_system_prompt':True})
+    equal('T-13','task+skip_system_prompt','task_wins',(c['tool_calls'],c['collectors']),(0,0),'FAIL')
+    c=await capture(task=True)
+    equal('T-13','task','zero_scope_resolution',(c['scope'],c['metadata_queries']),(None,0),'FAIL')
+    c=await capture(path='P',task=True)
+    equal('T-13','task','stream_gets_include_usage',c['bodies'][0].get('stream_options'),{'include_usage':True})
+    c=await capture(path='P',task=True,memory=True,fmt='anthropic',
+                    payload={'model':'claude-c2b','max_completion_tokens':64})
+    equal('T-13','task+anthropic-stream','task_wins_and_limit_kept',
+          (len(c['records']),PERSONA in json.dumps(c['bodies']),c['bodies'][0].get('max_tokens')),(0,False,64),'FAIL')
+    c=await capture(headers=[(HEADS['cid'],'C2B-PRIVATE-cid')])
+    equal('T-13','logs','logs_no_header_hash',hdr('cid','C2B-PRIVATE-cid').rsplit('-',1)[1] in c['logs'],False)
 
 
 async def run(golden_output=None):
