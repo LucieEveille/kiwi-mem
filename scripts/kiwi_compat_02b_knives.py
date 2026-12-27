@@ -10,10 +10,11 @@ Supplement after adversarial review: twelve further mutations (K-14a to K-21)
 pair with the T-13 assertions, so each of those assertions is proven able to
 turn red. K-14a/K-14b mutate the CONFIG_SCHEMA defaults in config.py.
 
-Second supplement after the incremental review: eleven more (K-22 to K-29) for
-the stream path, the three header sources, ordinary-looking task values and the
-OpenRouter session field. Six earlier mutations gain the new assertions they
-must also turn red (K-09, K-15, K-16a, K-16b, K-17, K-20); none loses any.
+Second supplement after the incremental review: fourteen more (K-22 to K-31)
+for the stream path, the three header sources, ordinary-looking task values,
+the OpenRouter session field and upstream errors. Six earlier mutations gain
+the new assertions they must also turn red (K-09, K-15, K-16a, K-16b, K-17,
+K-20); none loses any.
 """
 import argparse
 import ast
@@ -98,7 +99,8 @@ CASES = {
         ids('T-13', ['body+header'], ['body_identity_still_queries_metadata','no_header_event_for_body_identity']) +
         ids('T-13', ['body+header:sid','body+header:owc'], ['body_identity_still_queries_metadata'])),
     '16a': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with conversation_id',
-        ids('T-13', ['task+conversation_id','task+conversation_id:P'], ['task_wins'])),
+        ids('T-13', ['task+conversation_id','task+conversation_id:P'], ['task_wins']) +
+        ['T-13/task:openrouter/upstream_gets_temporary_task_key']),
     '16b': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with project_id',
         ids('T-13', ['task+project_id','task+project_id:P'], ['task_wins'])),
     '16c': spec('main.py', 'chat_completions', 'task_request BoolOp Assign; signal lost with skip_system_prompt',
@@ -138,6 +140,12 @@ CASES = {
         ['T-13/task:P/zero_scope_resolution']),
     '29': spec('main.py', '_resolve_header_identity', 'For over headers.getlist; sid/owc examine the first value only',
         ids('T-13', ['repeat:sid','repeat:owc'], ['dup_first_valid'])),
+    '30a': spec('main.py', 'chat_completions', 'JSONResponse Call with status_code 502; task upstream errors answer 200',
+        ['T-13/upstream-error:N/task_error_handling_equal']),
+    '30b': spec('main.py', 'stream_and_capture', 'both sse_error http_ status Calls; task streams get another code',
+        ['T-13/upstream-error:P/task_error_handling_equal']),
+    '31': spec('main.py', 'chat_completions', 'task session_id Assign; client conversation_id reused',
+        ['T-13/task:openrouter/upstream_gets_temporary_task_key']),
 }
 
 
@@ -399,6 +407,23 @@ def mutate(number, source):
                  and isinstance(n.iter.func,ast.Attribute) and n.iter.func.attr=='getlist')
         values=ast.unparse(node.iter)
         edits.append((node.iter,f'({values} if src == "cid" else {values}[:1])'))
+    elif number == '30a':
+        node=one(n for n in nodes if isinstance(n,ast.Call) and same(n.func,'JSONResponse')
+                 and any(k.arg=='status_code' and same(k.value,'502') for k in n.keywords))
+        require_task_scope(fn,nodes)
+        keyword=one(k for k in node.keywords if k.arg=='status_code')
+        edits.append((keyword.value,'200 if task_request else 502'))
+    elif number == '30b':
+        calls=[n for n in nodes if isinstance(n,ast.Call) and same(n.func,'sse_error') and len(n.args)==1
+               and isinstance(n.args[0],ast.JoinedStr) and has_text(n.args[0],'http_')]
+        if len(calls)!=2:
+            raise AnchorLost(f'anchor count {len(calls)}, expected the Anthropic and OpenAI branches')
+        require_task_scope(fn,nodes)
+        edits.extend((n.args[0],f'"task_failed" if task_request else {ast.unparse(n.args[0])}') for n in calls)
+    elif number == '31':
+        node=one(n for n in nodes if isinstance(n,ast.Assign) and len(n.targets)==1 and same(n.targets[0],'session_id')
+                 and has_text(n.value,'task-'))
+        edits.append((node.value,f'conversation_id or ({ast.unparse(node.value)})'))
     else:
         raise ValueError(number)
     hits=[dict(line=n.lineno,column=n.col_offset,original=ast.unparse(n),replacement=v) for n,v in edits]

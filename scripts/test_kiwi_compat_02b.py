@@ -87,7 +87,8 @@ def assertion_tags(group, path, name):
                                                                                   'task+project_id'))):
         tags.add('task-ledger')
     if (group == 'T-06' and name == 'no_session_header_v2_on'
-        or group == 'T-11' and name in ('task_bypass', 'baseline_unchanged[identity]')):
+        or group == 'T-11' and name in ('task_bypass', 'baseline_unchanged[identity]')
+        or group == 'T-13' and name == 'upstream_gets_temporary_task_key'):
         tags.add('task-identity')
     if group == 'T-11' and path == 'row6':
         tags.add('row6')
@@ -161,7 +162,7 @@ async def capture(*, path='N', headers=(), payload=None, task=False, v2=False,
                   identity_on=True, task_on=True, memory=False, dream=False,
                   seed=False, clean=True, fmt='openai', template=False,
                   direct=False, disconnect=False, force=False, traditional=False, handoff=False,
-                  openrouter=False):
+                  openrouter=False, upstream_status=200):
     if clean:
         await reset()
     values = dict(memory_enabled=str(memory).lower(), session_identity_v2_enabled=str(v2).lower(),
@@ -226,6 +227,8 @@ async def capture(*, path='N', headers=(), payload=None, task=False, v2=False,
         sent = json.loads(req.content)
         upstream_bodies.append(sent)
         request_bytes.append(req.content)
+        if upstream_status != 200:
+            return httpx.Response(upstream_status, json={'error': {'message': 'c2b-upstream-error'}})
         if fmt == 'anthropic' and sent.get('stream'):
             # A JSON body here would leave the stream adapter with no text, so nothing could
             # ever be recorded and every "zero ledger rows" check on this path would be vacuous.
@@ -543,6 +546,16 @@ async def cases():
               (c['scope'][2],c['metadata_queries']),('live_project',1))
         c=await capture(headers=[(HEADS[src],''),(HEADS[src],'C2B-ID'),(HEADS[src],'C2B-OTHER')])
         equal('T-13','repeat:'+src,'dup_first_valid',c['session'],hdr(src,'C2B-ID'),'FAIL')
+    # A task keeps the existing upstream-error handling, and only its temporary key reaches OpenRouter.
+    for path in 'NP':
+        a,b=await capture(path=path,upstream_status=500),await capture(path=path,task=True,upstream_status=500)
+        equal('T-13','upstream-error:'+path,'task_error_handling_equal',
+              (a['status'],b['status'],a['raw']==b['raw'],b'http_500' in b['raw']),
+              ((502,502) if path=='N' else (200,200))+(True,True))
+    c=await capture(task=True,headers=[(HEADS['cid'],'C2B-ID')],payload={'conversation_id':'c2b-body'},openrouter=True)
+    sent=str(c['bodies'][0].get('session_id'))
+    equal('T-13','task:openrouter','upstream_gets_temporary_task_key',
+          (sent.startswith('task-'),sent in ('c2b-body',hdr('cid','C2B-ID'))),(True,False),'FAIL')
 
 
 async def run(golden_output=None):
