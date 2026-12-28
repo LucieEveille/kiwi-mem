@@ -412,81 +412,237 @@ class BuildGuards(unittest.TestCase):
             self.assertEqual(outcome.returncode,1,outcome.stdout)
             self.assertEqual(fixture.head(),fixture.prev)
 
+    # ---- BUILD-02: outbound MCP client (kiwi -> external MCP servers) ----
+
+    @contextmanager
+    def _serving(self, app, hits, statuses=None):
+        """Serve an ASGI app on a loopback socket; record (method, path) and (path, status)."""
+        import uvicorn
+
+        async def counted(scope, receive, send):
+            if scope['type'] != 'http':
+                return await app(scope, receive, send)
+            hits.append((scope['method'], scope['path']))
+            async def recording(message):
+                if statuses is not None and message['type'] == 'http.response.start':
+                    statuses.append((scope['path'], message['status']))
+                await send(message)
+            await app(scope, receive, recording)
+        sock=socket.socket()
+        sock.bind(('127.0.0.1',0))
+        server=uvicorn.Server(uvicorn.Config(counted,log_level='error',lifespan='on', timeout_graceful_shutdown=1))
+        thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True)
+        thread.start()
+        try:
+            deadline=time.monotonic()+5
+            while not server.started and thread.is_alive() and time.monotonic()<deadline:
+                time.sleep(.01)
+            self.assertTrue(server.started,'local server did not start')
+            yield sock.getsockname()[1]
+        finally:
+            server.should_exit=True
+            thread.join(timeout=5)
+            sock.close()
+            self.assertFalse(thread.is_alive(),'local server failed to stop')
+
+    @staticmethod
+    def _bounded(coro, limit=5):
+        # An SDK that follows a redirect it should not may wait forever; report that as a value.
+        async def run():
+            try:
+                return await asyncio.wait_for(coro, limit)
+            except asyncio.TimeoutError:
+                return 'timeout'
+        with redirect_stdout(io.StringIO()):
+            return asyncio.run(run())
+
+    def _listed(self, url, transport):
+        import mcp_client
+        tools=self._bounded(mcp_client._connect_and_list(url,transport))
+        return tools if tools=='timeout' else [tool.name for tool in tools]
+
+    def _called(self, url, transport, name):
+        import mcp_client
+        tool_map={name: {'url': url, 'transport': transport, 'server_name': 'build'}}
+        single=self._bounded(mcp_client.call_tool(name,{},tool_map))
+        batch=self._bounded(mcp_client.call_tools_batch([{'id':'1','name':name,'args':{}}],tool_map))
+        return single, batch if batch=='timeout' else batch.get('1')
+
     def test_T_BUILD_01_14_client_redirect_scope(self):
         # BUILD-02: with the pinned SDK, kiwi's outbound MCP client follows a redirect
-        # only inside the configured endpoint's origin. Real SDK and real sockets on
-        # loopback; a different port is a different origin. No provider calls.
+        # only inside the configured endpoint's origin, on the list path and on both
+        # call paths. Real SDK and real sockets on loopback: another port, or another
+        # host name on the same port, is another origin. No provider calls.
         from mcp.server.fastmcp import FastMCP
         from starlette.applications import Starlette
         from starlette.responses import RedirectResponse
         from starlette.routing import Mount, Route
-        import mcp_client
-        import uvicorn
 
-        @contextmanager
-        def serving(app, hits):
-            async def counted(scope, receive, send):
-                if scope['type'] == 'http':
-                    hits.append((scope['method'], scope['path']))
-                await app(scope, receive, send)
-            sock=socket.socket()
-            sock.bind(('127.0.0.1',0))
-            server=uvicorn.Server(uvicorn.Config(counted,log_level='error',lifespan='on', timeout_graceful_shutdown=1))
-            thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True)
-            thread.start()
-            try:
-                deadline=time.monotonic()+5
-                while not server.started and thread.is_alive() and time.monotonic()<deadline:
-                    time.sleep(.01)
-                self.assertTrue(server.started,'local server did not start')
-                yield sock.getsockname()[1]
-            finally:
-                server.should_exit=True
-                thread.join(timeout=5)
-                sock.close()
-                self.assertFalse(thread.is_alive(),'local server failed to stop')
+        def sdk_app(transport):
+            sdk=FastMCP('BUILD redirect target',stateless_http=True,
+                        transport_security=self.access.build_transport_security())
+            @sdk.tool()
+            def build_ping() -> str:
+                return 'pong'
+            return sdk.streamable_http_app() if transport=='streamable_http' else sdk.sse_app()
 
-        def listed(url, transport):
-            try:
-                tools=asyncio.run(asyncio.wait_for(mcp_client._connect_and_list(url,transport),5))
-            except asyncio.TimeoutError:
-                return 'timeout'
-            return [tool.name for tool in tools]
+        def hopping(inner, location, code):
+            async def hop(request):
+                return RedirectResponse(location(request),status_code=code)
+            return Starlette(routes=[Route('/hop',hop,methods=['GET','POST','DELETE']),Mount('/',app=inner)],
+                             lifespan=lambda app: inner.router.lifespan_context(app))
 
-        for transport, path in (('streamable_http','/mcp'), ('sse','/sse')):
-            with self.subTest(transport=transport):
-                def sdk_app():
-                    sdk=FastMCP('BUILD redirect target',stateless_http=True,
-                                transport_security=self.access.build_transport_security())
-                    @sdk.tool()
-                    def build_ping() -> str:
-                        return 'pong'
-                    return sdk.streamable_http_app() if transport=='streamable_http' else sdk.sse_app()
+        # A GET keeps its method through any redirect status, a POST only through 307/308;
+        # so the SSE transport is exercised with all five and streamable HTTP with two.
+        plan=(('streamable_http','/mcp',(307,308)), ('sse','/sse',(301,302,303,307,308)))
+        for transport, path, codes in plan:
+            for code in codes:
+                for destination in ('other port','other host'):
+                    with self.subTest(transport=transport,code=code,destination=destination):
+                        front_hits=[]; front_status=[]; target_hits=[]
+                        with self._serving(sdk_app(transport),target_hits) as target_port:
+                            if destination=='other port':
+                                location=lambda request: f'http://127.0.0.1:{target_port}{path}'
+                            else:
+                                location=lambda request: f'http://localhost:{request.url.port}{path}'
+                            with self._serving(hopping(sdk_app(transport),location,code),front_hits,front_status) as front_port:
+                                url=f'http://127.0.0.1:{front_port}/hop'
+                                result=self._listed(url,transport)
+                                calls=self._called(url,transport,'build_ping') if code==307 else None
+                        answered=[status for hop_path,status in front_status if hop_path=='/hop']
+                        self.assertTrue(answered,'request never reached the redirecting endpoint')
+                        self.assertEqual(set(answered),{code},'the fixture did not answer with the redirect under test')
+                        beyond=target_hits+[hit for hit in front_hits if hit[1]!='/hop']
+                        self.assertEqual(beyond,[],'cross-origin redirect was followed')
+                        self.assertEqual(result,[])
+                        if calls is not None:
+                            for outcome in calls:
+                                self.assertIsInstance(outcome,str)
+                                self.assertNotIn('pong',outcome)
+                                self.assertNotEqual(outcome,'timeout')
 
-                # Cross-origin 307: the request must stop at the configured endpoint.
-                target_hits=[]; front_hits=[]
-                with serving(sdk_app(),target_hits) as target_port:
-                    async def away(request):
-                        return RedirectResponse(f'http://127.0.0.1:{target_port}{path}',status_code=307)
-                    front=Starlette(routes=[Route(path,away,methods=['GET','POST','DELETE'])])
-                    with serving(front,front_hits) as front_port:
-                        result=listed(f'http://127.0.0.1:{front_port}{path}',transport)
-                self.assertTrue(front_hits,'request never reached the redirecting endpoint')
-                self.assertEqual(target_hits,[],'cross-origin redirect was followed')
-                self.assertEqual(result,[])
-
-                # Same-origin 307: still followed, the tool list arrives.
-                inner=sdk_app(); same_hits=[]
-                async def alias(request):
-                    return RedirectResponse(path,status_code=307)
-                same=Starlette(routes=[Route('/alias',alias,methods=['GET','POST','DELETE']),Mount('/',app=inner)],
-                               lifespan=lambda app: inner.router.lifespan_context(app))
-                with serving(same,same_hits) as port:
-                    result=listed(f'http://127.0.0.1:{port}/alias',transport)
+            # Same origin: followed on all three paths, and the tool answers.
+            with self.subTest(transport=transport,destination='same origin'):
+                hits=[]; status=[]
+                with self._serving(hopping(sdk_app(transport),lambda request: path,307),hits,status) as port:
+                    url=f'http://127.0.0.1:{port}/hop'
+                    result=self._listed(url,transport)
+                    calls=self._called(url,transport,'build_ping')
+                self.assertEqual({code for hop_path,code in status if hop_path=='/hop'},{307})
                 self.assertEqual(result,['build_ping'])
-                self.assertIn('/alias',[hit[1] for hit in same_hits])
-                self.assertIn(path,[hit[1] for hit in same_hits])
+                self.assertEqual(calls,('pong','pong'))
+                self.assertIn(path,[hit[1] for hit in hits])
 
+        # What the upgrade notes tell users: inside one origin streamable HTTP follows
+        # 307/308 only (a 301 would turn the POST into a GET), SSE follows a 301 as well.
+        for transport, path, expected in (('streamable_http','/mcp',[]), ('sse','/sse',['build_ping'])):
+            with self.subTest(transport=transport,destination='same origin',code=301):
+                status=[]
+                with self._serving(hopping(sdk_app(transport),lambda request: path,301),[],status) as port:
+                    result=self._listed(f'http://127.0.0.1:{port}/hop',transport)
+                self.assertIn(('/hop',301),status)
+                self.assertEqual(result,expected)
+
+    def test_T_BUILD_01_15_client_remote_schema_ref(self):
+        # BUILD-02: a tool whose outputSchema points at a remote "$ref" is listed, but
+        # calling it fails and kiwi never fetches the remote document (CVE-2026-116686).
+        # A "$ref" into the schema's own "$defs" keeps working.
+        from starlette.applications import Starlette
+        from starlette.responses import JSONResponse, Response
+        from starlette.routing import Route
+
+        def server(output_schema):
+            tool={'name':'build_ref','description':'ref probe','inputSchema':{'type':'object','properties':{}},
+                  'outputSchema':output_schema}
+            async def handle(request):
+                if request.method!='POST':
+                    return Response(status_code=405)
+                message=await request.json()
+                if message.get('id') is None:
+                    return Response(status_code=202)
+                method=message.get('method')
+                if method=='initialize':
+                    result={'protocolVersion':message['params']['protocolVersion'],'capabilities':{'tools':{}},
+                            'serverInfo':{'name':'build-ref','version':'0'}}
+                elif method=='tools/list':
+                    result={'tools':[tool]}
+                elif method=='tools/call':
+                    result={'content':[{'type':'text','text':'pong'}],'structuredContent':{'value':'pong'},'isError':False}
+                else:
+                    return JSONResponse({'jsonrpc':'2.0','id':message['id'],'error':{'code':-32601,'message':'unknown'}})
+                return JSONResponse({'jsonrpc':'2.0','id':message['id'],'result':result})
+            return Starlette(routes=[Route('/mcp',handle,methods=['GET','POST','DELETE'])])
+
+        async def document(request):
+            return JSONResponse({'type':'object','properties':{'value':{'type':'string'}},'required':['value']})
+        schema_hits=[]
+        with self._serving(Starlette(routes=[Route('/schema.json',document)]),schema_hits) as schema_port:
+            remote={'$ref':f'http://127.0.0.1:{schema_port}/schema.json'}
+            with self._serving(server(remote),[]) as port:
+                url=f'http://127.0.0.1:{port}/mcp'
+                listed=self._listed(url,'streamable_http')
+                single,batch=self._called(url,'streamable_http','build_ref')
+            self.assertEqual(listed,['build_ref'])
+            self.assertEqual(schema_hits,[],'kiwi fetched a remote schema named by an external MCP server')
+            for outcome in (single,batch):
+                self.assertIsInstance(outcome,str)
+                self.assertTrue(outcome.startswith('工具调用失败'),outcome)
+
+            local={'type':'object','properties':{'value':{'$ref':'#/$defs/text'}},'required':['value'],
+                   '$defs':{'text':{'type':'string'}}}
+            with self._serving(server(local),[]) as port:
+                url=f'http://127.0.0.1:{port}/mcp'
+                self.assertEqual(self._listed(url,'streamable_http'),['build_ref'])
+                self.assertEqual(self._called(url,'streamable_http','build_ref'),('pong','pong'))
+            self.assertEqual(schema_hits,[])
+
+    def test_T_BUILD_01_16_client_redirect_scheme_rule(self):
+        # BUILD-02: the scheme part of the redirect rule. http -> https is followed only on
+        # the same host with default ports; https -> http never is. Default ports cannot be
+        # bound on loopback in CI, so the wire is replaced below the SDK's own HTTP client:
+        # kiwi's list path and the SDK's client factory and redirect handling stay real.
+        import httpx
+
+        def serve(request):
+            message=json.loads(request.content)
+            if message.get('id') is None:
+                return httpx.Response(202)
+            if message.get('method')=='initialize':
+                result={'protocolVersion':message['params']['protocolVersion'],'capabilities':{'tools':{}},
+                        'serverInfo':{'name':'build-scheme','version':'0'}}
+            else:
+                result={'tools':[{'name':'build_scheme','description':'scheme probe',
+                                  'inputSchema':{'type':'object','properties':{}}}]}
+            return httpx.Response(200,json={'jsonrpc':'2.0','id':message['id'],'result':result})
+
+        cases=(
+            # configured endpoint, redirect target, followed?
+            ('http://upgrade.test/mcp','https://upgrade.test/mcp',True),
+            ('https://downgrade.test/mcp/','http://downgrade.test/mcp',False),
+            ('http://ports.test:8080/mcp','https://ports.test:8443/mcp',False),
+            ('https://host.test/mcp','https://www.host.test/mcp',False),
+        )
+        for configured, target, followed in cases:
+            with self.subTest(configured=configured,target=target):
+                seen=[]
+                async def wire(transport, request):
+                    url=str(request.url); seen.append((request.method,url))
+                    if url==configured:
+                        return httpx.Response(307,headers={'location':target})
+                    if url==target and request.method=='POST':
+                        await request.aread()
+                        return serve(request)
+                    return httpx.Response(405)
+                with patch.object(httpx.AsyncHTTPTransport,'handle_async_request',wire):
+                    result=self._listed(configured,'streamable_http')
+                self.assertIn(('POST',configured),seen,'request never reached the configured endpoint')
+                reached=[hit for hit in seen if hit[1]==target]
+                if followed:
+                    self.assertEqual(result,['build_scheme'])
+                    self.assertTrue(reached)
+                else:
+                    self.assertEqual(reached,[],'redirect outside the allowed scope was followed')
+                    self.assertEqual(result,[])
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
