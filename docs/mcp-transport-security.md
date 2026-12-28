@@ -12,7 +12,7 @@ MCP_ALLOWED_HOSTS / MCP_ALLOWED_ORIGINS 只来自进程环境，逗号分隔、�
 
 ## IP 与两层差异
 
-严格 ipaddress 解析的 IP Host 经 Origin / Content-Type 检查后，只在 scope 副本中将 Host 改成 127.0.0.1，其他字段及原 scope 不动；非 IP scope 原样传 SDK。mcp 1.29.1 流式 HTTP 除安全层外不消费 Host，升 mcp 时须重核，不能推广到其他协议或任意中间件。
+严格 ipaddress 解析的 IP Host 经 Origin / Content-Type 检查后，只在 scope 副本中将 Host 改成 127.0.0.1，其他字段及原 scope 不动；非 IP scope 原样传 SDK。mcp 1.30.0 流式 HTTP 除安全层外不消费 Host（BUILD-02 由 1.29.1 升级时已重核：`mcp/server/transport_security.py` 两版逐字节相同，`streamable_http.py` 与 `streamable_http_manager.py` 没有新增 Host 读取），再升 mcp 时须重核，不能推广到其他协议或任意中间件。
 
 相对于 SDK 安全层有三类明确差异：(a) 合法 IP 字面量被门卫接纳，经局部改写通过 SDK；(b) 多 Host 或结构畸形但碰巧命中 base:* 的 Host 被门卫拒绝；(c) 空值 `Origin:` 头：门卫 403，SDK 视同缺失放行。其余安全检查跟随 SDK：Content-Type 仅 lower、不 strip；Origin 缺失允许，存在则精确或 base:* 前缀匹配。Content-Type 还有第三层——SDK 传输层要求 application/json 精确小写（可带 ; charset=…），大小写异常回 415，属协议层，门卫不复制。
 
