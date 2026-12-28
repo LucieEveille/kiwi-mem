@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — 2.0.0 integration / KIWI-PROJ-02
+
+- **修复：项目里的对话会被整理进全局记忆。** 自动提取读的是「最近 N 条对话记录」，不分这句话是在哪里说的；全局对话触发提取时，窗口里的项目对话会一起被读走，整理成全局记忆。现在提取素材跟着「这句话发生在哪」走：全局提取只读全局对话，任何开关都关不掉这一条。手动整理（`/admin/extract-now`）、手动每日整理（`/admin/daily-digest`、MCP `trigger_digest`）、日历日页的碎片提纲、提取时给模型看的「已有记忆」同样只取全局。
+- **新增：项目内自动提取。** 项目里的对话现在也会自动整理记忆，只读本项目的对话、只存进本项目，只在本项目里可见。每个项目有自己的提取节拍。对话后来被移进或移出项目，已经存下的记忆不跟着走，移出前在项目里说的话也不会进全局。回退开关 `project_memory_extract_enabled`（默认开，面板「兼容与回退」）关掉后项目对话恢复 1.x 的「不提取」。
+- **备份带归属。** `/sync/export` 的 `memories.json` 每条多一个 `project_id`，恢复时放回原项目。旧备份照旧可恢复。以前导出再恢复，项目记忆会变成全局记忆。
+- **行为变化（外部 MCP 客户端）：** 公共 MCP 的 `get_recent` 只列全局记忆，不再带出项目记忆。
+- **接口：** `GET /debug/memories` 新增可选参数 `scope=global|all` 与 `project_id=<ID>`，每条返回带 `project_id`；不带新参数时结果不变。`/admin/extract-now` 的 `project_id` 不是现存项目时返回 400 `invalid_project_id`。
+- 升级前后要知道的事、怎么验证、怎么回退见 [升级说明](docs/UPGRADING.md)；机制见 [项目记忆的读写范围](docs/event-ledger-scope-and-reconciliation.md#project-memory-where-extraction-reads-and-writes-kiwi-proj-02)；限制见 [KNOWN_ISSUES](KNOWN_ISSUES.md#kiwi-proj-02)。
+
+- **Fixed: conversations held inside a project could be extracted into global memory.** Extraction read "the latest N ledger rows" wherever they were written, so a global extraction also read project turns inside its window. Material now follows where each row was written: global extraction reads global rows only, and no switch disables that. Manual extraction (`/admin/extract-now`), the manual daily digest (`/admin/daily-digest`, MCP `trigger_digest`), the fragment outline of calendar day pages and the "existing memories" shown to the extraction model are global-only as well.
+- **Added: extraction inside projects.** Project conversations are now extracted too, from that project's rows only, saved into that project and visible only there. Each project has its own cadence. Moving a conversation in or out of a project does not move memories already stored, and what was said inside the project before the move never reaches global memory. The rollback switch `project_memory_extract_enabled` (default on, panel page "兼容与回退") restores the 1.x behaviour of not extracting project turns.
+- **Backups keep the scope.** Each entry of `memories.json` in `/sync/export` now carries `project_id`, and restore puts it back. Older backups restore as before. Previously an export followed by a restore turned project memories into global ones.
+- **Behaviour change for external MCP clients:** the public MCP `get_recent` lists global memories only.
+- **API:** `GET /debug/memories` accepts optional `scope=global|all` and `project_id=<id>`, and every row carries `project_id`; without the new parameters the response is unchanged. `/admin/extract-now` answers 400 `invalid_project_id` when `project_id` is not an existing project.
+- See [upgrading](docs/UPGRADING.md) for what to know before and after, how to verify and how to roll back; [mechanism](docs/event-ledger-scope-and-reconciliation.md#project-memory-where-extraction-reads-and-writes-kiwi-proj-02); [limits](KNOWN_ISSUES.md#kiwi-proj-02).
+
 ## Unreleased — 2.0.0 integration / KIWI-BUILD-02
 
 升级 mcp 1.29.1 → 1.30.0，清除五条公告（CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563）。连接外部 MCP 服务器（`mcp_servers`）时有两处行为变化：跳转只在登记地址的同一来源内跟随，跳到其他主机、其他端口或从 https 跳回 http 的 3xx 不再跟随；工具的 `outputSchema` 引用远程地址（`$ref` 指向网址）时，网关不再去取，调用结果需要按这段引用校验时该次调用失败。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 行为不变。详见 docs/UPGRADING.md。

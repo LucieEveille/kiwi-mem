@@ -74,6 +74,8 @@ Off by default. Turn it on in the admin panel under Config if you want it.
 
 If you use projects to separate contexts (work, daily life, fiction), global memories, calendar pages, and Dream scenes form a shared base for every chat. Each project adds a private layer of instructions, files, project memories, and project conversations. Private project content never flows into global chats or another project.
 
+Project conversations are extracted into memories too: only that project's conversations are read, and what comes out stays in that project and is recalled only when chatting there. Global memory is extracted from conversations outside projects only.
+
 No setup needed — isolation is automatic.
 
 Projects are supplied and used by clients that support them. The admin panel only shows the Projects page when at least one project exists; direct access through `#/projects` remains available for creating, editing, and deleting projects.
@@ -321,6 +323,9 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 - Global memories, calendar pages, and Dream scenes are a shared base
 - Projects add private instructions, files, memories, and conversations on top
 - Private project content never flows into global chats or another project
+- Project conversations are extracted automatically, from that project's rows only and into that project only; global extraction reads global conversations only (no switch)
+- Moving a conversation in or out of a project does not move stored memories; backups carry each memory's project and restore it
+- Current limits (no backfill, no per-project digest or Dream yet, no per-project filter in the panel) are listed in [KNOWN_ISSUES](KNOWN_ISSUES.md#kiwi-proj-02)
 
 ### 🧾 Read-only event-ledger audit
 - `python scripts/ledger_reconcile.py --json` checks the complete ledger in one consistent read-only snapshot
@@ -406,7 +411,7 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 ### Memories
 | Path | Method | Description |
 |---|---|---|
-| `/debug/memories` | GET | List / search (`?q=`) |
+| `/debug/memories` | GET | List / search (`?q=`); optional `scope=global`, `project_id=<id>` to read one scope |
 | `/debug/memories` | POST | Create |
 | `/debug/memories/{id}` | PUT / DELETE | Update / delete |
 | `/debug/memories/{id}/toggle-permanent` | POST | Toggle lock |

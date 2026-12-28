@@ -72,3 +72,62 @@ selection survives the write. Age is still evaluated at SELECT time; refreshing
 last_accessed after selection is outside this protection. No historical data is
 rewritten. The seven guards include a simulated stale SELECT with real PG writes;
 that case does not claim two-connection concurrency scheduling.
+
+## Project memory: where extraction reads and writes (KIWI-PROJ-02)
+
+### Why
+
+Three rules, in order of weight. They are the product intent; the implementation is judged against them, not the other way round.
+
+1. **What is extracted inside a project stays in that project.** It never becomes a global memory. This is a hard rule with no switch: a user who separates work, daily life and fiction into projects must be able to rely on the separation without configuring anything.
+2. **A sentence belongs to where it was said.** Moving a conversation out of a project later does not move the memories already stored, and the turns it had inside the project never feed global extraction. Attribution is therefore taken from each ledger row at the time it was written, not from the conversation's current project.
+3. Whether a project also *sees* the shared global base is a separate, per-project choice planned for a later release. Today every live project reads the shared base plus its own layer.
+
+Before this change, extraction material was "the latest N ledger rows" regardless of scope, so a global extraction could read project turns inside its window and store them as global memories. Project turns themselves were never extracted.
+
+### Reading the ledger by scope
+
+`database.get_recent_conversation` and `snapshot_recent_conversation` accept a keyword-only `ledger_scope`:
+
+| `ledger_scope` | Rows read | Used by |
+|---|---|---|
+| `("global", None)` | `scope_known = TRUE AND project_id IS NULL` | global extraction |
+| `("live_project", id)` | `scope_known = TRUE AND project_id = id` | extraction inside that project |
+| `("global_or_unknown", None)` | everything except rows known to belong to a project | global extraction while the ledger gate is off |
+| omitted | every row (the previous signature and meaning) | no production caller |
+
+The filter is part of the same single SELECT that reads bodies, source revisions and the reset generation, so the snapshot contract of W2-04 is unchanged, and `LIMIT` counts rows after filtering. An invalid scope raises `ValueError`. `main._extraction_ledger_scope` is the one place that chooses the scope for an extraction.
+
+### Extraction
+
+- **Global turn** (`context_mode = global`): material is `("global", None)`. The "existing memories" pool given to the extraction model is the search result for the turn plus the 30 most recent *global* memories.
+- **Live project turn**: material is `("live_project", id)`, results are saved with that `project_id`, and the pool is the project-visible search result (shared base plus the project) plus the project's 30 most recent memories. Duplicate and contradiction handling use the same project-visible set as before.
+- **Quarantined project turn** (deleted or unverified project): unchanged, `skip_unverified`, nothing is read.
+- **Cadence.** The global counter advances on global turns only. Each project has its own counter (in process memory, keyed by project ID); a trigger word extracts immediately in the turn's own scope without resetting counters; a regenerated turn does not advance any counter; a failed extraction re-arms only its own scope.
+- **Switches.** `project_memory_extract_enabled` (site-wide, default on) turns project extraction off again: project turns answer `skip_project` as in 1.x. Project extraction also requires `memory_event_ledger_write_enabled`, because rows written with that gate off carry no scope. Neither switch affects the global filter. With the ledger gate off, global extraction reads `("global_or_unknown", None)`: it cannot tell unattributed rows apart, but rows already recorded as a project's remain excluded.
+- **Manual extraction.** `POST /admin/extract-now` uses the same scopes: no `project_id` (absent, `null` or empty string) extracts global; a `project_id` must name an existing project, otherwise the answer is 400 `invalid_project_id` and nothing is read.
+
+### Other consumers of fragments
+
+- `GET /debug/memories`: `scope=global` lists global memories only; `project_id=<id>` lists (or, with `q`, searches) that project only; both together, or an unknown `scope`, answer 400 `invalid_request`. Without either parameter the response is what it was: the list spans every scope and search is global. Every row carries `project_id`.
+- Public MCP `get_recent` requests `scope=global`. This supersedes the statement in the W2-05b section above that public MCP functions keep their previous contract: `get_recent` no longer lists project memories. The tool schemas are unchanged.
+- The manual daily digest (`/admin/daily-digest`, MCP `trigger_digest`) and the fragment outline of calendar day pages read global fragments only. Project fragments are neither merged into global digests nor marked as digested.
+- Backup: `memories.json` entries carry `project_id`. On restore, a missing key, `null` or an empty string means global; a non-blank string of at most 128 characters is kept as written even when no such project exists in the target (the memory is then read by no conversation, and never becomes global); any other value skips that memory.
+
+### What is not done
+
+No backfill of earlier project conversations and no detection of project content that had already reached global memory. No per-project digest, cleanup or Dream. Deleting a project does not delete its memories. The panel does not yet filter or label memories by project. Calendar day pages still read chat history by the conversation's current project. See [KNOWN_ISSUES](../KNOWN_ISSUES.md#kiwi-proj-02).
+
+### Ownership (for a future multi-user layout)
+
+| Item | Kind | Owner |
+|---|---|---|
+| `project_memory_extract_enabled` | configuration key | site (one value for the whole deployment) |
+| per-project cadence counters | in-process state | user (must gain a user dimension when users are separated) |
+| `scope` / `project_id` on `GET /debug/memories` | request parameters | not persisted |
+
+No table, column or background task is added.
+
+### Evidence
+
+`scripts/test_kiwi_proj_02.py` (132 assertions on real PostgreSQL 16; the extraction model, embedding and providers are faked, and assertions are made on the material actually handed to the extraction model) and `scripts/kiwi_proj_02_knives.py` with its ledger `docs/acceptance/evidence/kiwi_proj_02_knives.json` (46 mutations: 36 remove a filter, validation or column, 10 make a filter take too much away). Two earlier arms that asserted "a live project turn skips extraction" (`T-W2-03-23` and the W2-05 extraction arm) are reversed, and three frozen fingerprints are reissued (`snapshot_recent_conversation` in `T-W2-05-10`; the `mcp_server.py` blob and the `debug_memories` handler hash in the W2-05b baseline fixture).

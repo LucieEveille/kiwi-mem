@@ -202,3 +202,85 @@ Dream promotion preserves user locks and only promotes eligible global rows. Ret
 If an external tool's `outputSchema` contains `"$ref": "http(s)://…"`, SDK 1.29.x and earlier had the gateway fetch that document. 1.30.0 does not fetch it (the fix for CVE-2026-116686). The tool is still listed; a call returns `工具调用失败 […]` whenever validating its result has to go through the remote reference. When the result does not reach it (the reference sits on an optional field the result omits, or on the items of an array that comes back empty), the call succeeds as before, so the same tool can work on some calls and fail on others. A `$ref` into the schema's own `$defs` is unaffected. The tool's author has to inline the schema or move it into `$defs`.
 
 Note: 1.7.0's `requirements.txt` did not pin the mcp version, so a self-built 1.7.0 runs whichever SDK was current at build time. "Previous behaviour" above means SDK 1.29.x and earlier.
+
+### 2.0 项目记忆：项目对话不进全局、项目内自动提取 / Project memory (KIWI-PROJ-02)
+
+**这一节给谁看。** 用过「项目」功能的部署、用外部 MCP 客户端读记忆的部署、用 `/sync/export` 做备份的部署。没用过项目、也不用上面两样的部署，升级后行为不变，可以跳过。
+
+**升级后变了什么（五件事）。**
+
+1. 全局记忆只从全局对话里提取。项目里说的话不再被整理成全局记忆。这一条没有开关。
+2. 项目里的对话开始自动提取记忆，存进本项目，只在本项目里可见。会多出模型调用：每个项目每攒够 `extract_interval` 轮提取一次，和全局各算各的。
+3. 公共 MCP（`/memory/mcp`）的 `get_recent` 只列全局记忆。以前它会把所有项目的记忆一起列出来。`search_memory` 本来就只搜全局，没有变。
+4. `/sync/export` 导出的 `memories.json` 每条多一个 `project_id` 键（全局为 `null`）。`/sync/import-backup` 按这个键放回原项目。
+5. `GET /debug/memories` 多两个可选参数：`scope=global`（只看全局）、`project_id=<项目 ID>`（只看该项目）；每条返回多一个 `project_id` 字段。不带参数时和以前一样（列表是全部归属，搜索只搜全局）。
+
+**不需要做的事。** 不需要迁移数据库，不需要改配置，不需要重建向量。没有新的环境变量。
+
+**升级前建议做的事。**
+
+- 如果你打算升级后从备份恢复：请在升级**之后**重新导出一份备份。升级前导出的备份里没有 `project_id`，恢复时所有记忆（包括原本属于项目的）都会成为全局记忆，这和旧版本的行为相同，新版本无法从旧备份里猜出归属。
+- 如果你关着「事件账本原子写入」（`memory_event_ledger_write_enabled=false`）：项目内自动提取不会生效，见下面「限制」。
+
+**升级后怎么验证（可以原样交给你的 AI 执行；`$KIWI` 是你的访问地址，命令都是只读的，除了标明会写入的那一条）。**
+
+```bash
+# 1. 开关已登记，默认开（没设置过时应看到 "value":"true" 与 "source":"default"）
+curl -s "$KIWI/admin/config" | grep -o '"project_memory_extract_enabled"[^}]*' | head -1
+
+# 2. 列表接口认得新参数：只看全局的条数应不大于全部条数
+curl -s "$KIWI/debug/memories?limit=1" | grep -o '"total_memories":[0-9]*'
+curl -s "$KIWI/debug/memories?limit=1&scope=global" | grep -o '"total_memories":[0-9]*'
+
+# 3. 每条记忆都带 project_id 字段（全局为 null）
+curl -s "$KIWI/debug/memories?limit=3" | grep -o '"project_id":[^,}]*' | head -3
+
+# 4. 参数冲突被拒绝：应返回 400
+curl -s -o /dev/null -w '%{http_code}\n' "$KIWI/debug/memories?scope=global&project_id=x"
+
+# 5. 不存在的项目不能手动整理：应返回 400 invalid_project_id（不会读也不会写任何东西）
+curl -s -X POST "$KIWI/admin/extract-now" -H 'Content-Type: application/json' \
+  -d '{"project_id":"no-such-project"}'
+```
+
+要看项目内提取是否真的在跑：在某个项目里聊满 `extract_interval` 轮（或说一句带「记住」的话），然后 `curl -s "$KIWI/debug/memories?project_id=<该项目 ID>&limit=5"`，应能看到新记忆，且 `scope=global` 的列表里没有它。日志里项目轮不再出现「项目对话，跳过记忆提取」。
+
+**怎么回退。**
+
+- 只想让项目对话回到「不提取」（例如省模型费用）：面板「兼容与回退」页关掉「项目内自动提取记忆」，或 `project_memory_extract_enabled=false`。即时生效，不用重启。已经存进项目的记忆保留，不会被删除。
+- 「项目对话不进全局」没有开关，也不应该回退。
+- 退回旧版本程序：数据库没有结构变化，可以直接换回旧镜像。要知道的是，旧版本里本节修掉的几条路径会原样回来：全局提取会再次读到项目对话；手动每日整理、公共 MCP `get_recent` 和备份恢复会把新版本存进项目的记忆当成全局的来处理。
+
+**不要做的事。**
+
+- 不要为了「把项目记忆也放进全局」去手工改 `memories.project_id`。归属是事实记录，改了以后这条记忆会出现在所有对话里。
+- 不要把升级前的旧备份恢复到一个已经在用项目的新实例上并期待项目记忆回到项目里。
+- 外部脚本如果依赖公共 MCP `get_recent` 能看到项目记忆：改用 `GET /debug/memories?project_id=<ID>`。
+
+**限制（如实写）。**
+
+- 不回填。升级前在项目里聊过、当时没被提取的内容不会补提取；升级前已经混进全局的项目内容不会被自动找出来或搬走，需要的话在面板记忆页手动删除。
+- 从 1.x 升上来的第一次全局提取，只会读升级后新产生的全局对话。升级前最后那几轮还没攒够一次提取的对话（少于 `extract_interval` 轮）不会再被提取。
+- 关着「事件账本原子写入」时，新对话不记归属：项目对话照旧不提取；全局提取会连同这些没有归属的对话一起读（无从分辨），但已经记下属于项目的旧对话仍然不会被读进全局。
+- 提取节拍是进程内计数，重启后各自从零开始（全局节拍一直如此）。
+- 项目里的记忆目前只增不减：没有项目内的每日整理、清理和 Dream。重复和矛盾仍会在保存时处理，其余靠面板手动删除。
+- 管理面板的记忆页还不能按项目筛选，也不显示一条记忆属于哪个项目；接口已支持（见第 5 条）。仪表盘的记忆总数是全部归属之和。
+- 删除项目不会删除它的记忆；这些记忆不再被任何对话读到，但仍在库里并计入总数。
+
+**English.**
+
+*Who needs this section:* deployments that use projects, read memories through an external MCP client, or back up with `/sync/export`. Others see no behaviour change.
+
+*What changes.* (1) Global memory is extracted from global conversations only; nothing said inside a project becomes a global memory, and no switch disables this. (2) Project conversations are now extracted into their own project and are visible only there; this adds model calls, one extraction per project every `extract_interval` turns, counted separately from the global cadence. (3) The public MCP `get_recent` (`/memory/mcp`) lists global memories only; it used to list every project's memories too. `search_memory` was already global-only. (4) Each entry of `memories.json` in `/sync/export` carries a `project_id` key (`null` for global) and `/sync/import-backup` restores it. (5) `GET /debug/memories` accepts optional `scope=global` and `project_id=<id>`, and every row has a `project_id` field; without parameters it behaves as before.
+
+*Nothing to migrate:* no schema change, no configuration change, no re-embedding, no new environment variable.
+
+*Before upgrading:* if you plan to restore from a backup afterwards, export a fresh backup **after** the upgrade. A backup taken before it has no `project_id`, so every memory in it, including those that belonged to a project, is restored as global. That is what the previous version did as well; the scope cannot be recovered from an old backup. If `memory_event_ledger_write_enabled` is off, project extraction stays off (see limits).
+
+*Verify:* run the five read-only commands above. Expected: the switch is registered; `scope=global` never reports more memories than the unfiltered list; rows carry `project_id`; conflicting parameters and an unknown project are refused with 400. To see project extraction working, chat in a project for `extract_interval` turns, then list `GET /debug/memories?project_id=<id>`: the new memory is there and absent from `scope=global`.
+
+*Roll back:* to stop extracting project conversations (for example to save model cost), turn off `project_memory_extract_enabled` in the panel; it takes effect immediately and keeps the memories already stored. The rule that project conversations stay out of global memory has no switch. Returning to the previous image needs no database step, but the paths fixed here come back with it: global extraction reads project turns again, and the manual digest, the public MCP `get_recent` and backup restore treat the project memories stored by the new version as global.
+
+*Do not:* edit `memories.project_id` by hand to "share" a project memory (it would then appear in every conversation); restore a pre-upgrade backup into an instance that uses projects and expect project memories to return to their projects; rely on the public MCP `get_recent` to show project memories (use `GET /debug/memories?project_id=<id>`).
+
+*Limits.* No backfill: earlier project conversations are not extracted retroactively, and project content that had already reached global memory is not detected or moved (delete it in the panel if needed). The first global extraction after upgrading from 1.x reads only global turns written after the upgrade; the last few unextracted turns from before it (fewer than `extract_interval`) are never extracted. With the ledger gate off, new turns carry no scope: project turns are not extracted, and global extraction also reads those unattributed turns, but never a turn already recorded as belonging to a project. Cadence counters live in the process and restart from zero. Project memories only accumulate: there is no per-project digest, cleanup or Dream yet. The panel's memory page cannot filter by project or show a memory's project yet, and the dashboard total counts every scope. Deleting a project does not delete its memories; they are no longer read by any conversation but remain stored and counted.
