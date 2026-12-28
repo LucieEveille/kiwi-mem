@@ -1,9 +1,9 @@
 {
   "ticket": "KIWI-SEC-01b",
-  "head": "1c06e3eafaf979e1a7512202eb6a2eefbb7c553e",
+  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
   "source_blobs": {
-    "main.py": "6fd88409fc3efa7bbd5bc4783090946627f94eb5",
-    "mcp_server.py": "8ee2860cea185fcc54af64ce2da2e96a508cdea4",
+    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "mcp_server.py": "fe5468fb308ddc18b86b8d0a71a27cc5bc4d15e0",
     "mcp_access.py": "f46ea678b8c2d74f6a40968b49908610bc326166",
     "scripts/test_kiwi_sec_01b.py": "94ee2e14bef112beb5a55bdda3774b3838e8de3c",
     "scripts/kiwi_sec_01b_knives.py": "6930d6ecc53939dd2b309f41c19cda9940f8c02d",
@@ -91,7 +91,7 @@
       "reason": [
         "'Calendar & Dream' != 'Memory Garden'",
         "'Memory Garden' != 'Calendar & Dream'",
-        "Lists differ: [('Calendar & Dream', {'get_dream_scenes', '[295 chars]t'})] != [('Memory Garden', {'save_memory', 'unlock_m[295 chars]e'})]"
+        "Lists differ: [('Calendar & Dream', {'get_dream_history', [295 chars]y'})] != [('Memory Garden', {'save_memory', 'get_rece[295 chars]e'})]"
       ],
       "exit_code": 1
     },

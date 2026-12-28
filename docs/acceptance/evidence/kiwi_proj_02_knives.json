@@ -1,0 +1,2345 @@
+{
+  "ticket": "KIWI-PROJ-02",
+  "base": "d7ba11e",
+  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "source_blobs": {
+    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "database.py": "8708852180d26e3a99cc5393f5543426afdc0017",
+    "daily_digest.py": "e1dcdd59d4180895bf15a933edefcb2ec44397a9",
+    "mcp_server.py": "fe5468fb308ddc18b86b8d0a71a27cc5bc4d15e0",
+    "config.py": "18c9d2a7f3137fc1f04c71554557d81f1807f47e",
+    "admin-panel/js/config-schema.js": "9cecf288f9c4696184902a135aad69105c6d3520",
+    "scripts/test_kiwi_proj_02.py": "22417ce119d7120a066953f0ad9caa35cb635284",
+    "scripts/kiwi_proj_02_knives.py": "9df4ac292e91924e02eb24ea7c5e6f96e23e96b6",
+    "scripts/test_kiwi_safety_sync.py": "5ba48738bfe04a18e309a5f2e79d5f79b8860928",
+    "scripts/fixtures/kiwi_w2_05b_baseline.json": "68753532821687395f7e6d808f2574c8ca5c50fc",
+    ".github/workflows/ci.yml": "7861dad62626d1592f65e4ebc42a8978f2d573fc"
+  },
+  "knives": [
+    {
+      "id": "K-01",
+      "file": "database.py",
+      "scope": "_ledger_scope_predicate",
+      "locator": "global branch Return; reads every row",
+      "M": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-15/global/known_global_rows_only",
+        "T-16/global/material_excludes_project_rows"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "global-material",
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-15/global/known_global_rows_only",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-16/global/material_excludes_project_rows"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows",
+        "T-16/global/material_excludes_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-02",
+      "file": "database.py",
+      "scope": "_ledger_scope_predicate",
+      "locator": "project branch Return; any project instead of this one",
+      "M": [
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-15/project/other_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-material",
+        "project-extract",
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-07/project/reads_that_project_only",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read"
+      ],
+      "A": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-07/project/reads_that_project_only",
+        "T-09/on/project_turn_extracts",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-03",
+      "file": "database.py",
+      "scope": "<module>",
+      "locator": "CONVERSATIONS_NOT_PROJECT_SCOPE Assign; gate-off read takes project rows",
+      "M": [
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "gate-off",
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "A": [
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/global/still_extracts_from_unattributed_rows",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-04",
+      "file": "database.py",
+      "scope": "_validate_ledger_scope",
+      "locator": "final Raise; malformed scopes accepted",
+      "M": [
+        "T-15/invalid/malformed_scope_raises"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-15/invalid/malformed_scope_raises"
+      ],
+      "A": [
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-05",
+      "file": "database.py",
+      "scope": "get_recent_conversation",
+      "locator": "where Assign under ledger_scope If; filter dropped",
+      "M": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-15/global/known_global_rows_only",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/project/own_rows_only"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "global-material",
+        "project-material",
+        "reader",
+        "gate-off"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/global/still_extracts_from_unattributed_rows",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-06",
+      "file": "database.py",
+      "scope": "get_recent_memories",
+      "locator": "SELECT literal; m.project_id column dropped",
+      "M": [
+        "T-10/default/rows_carry_project_id"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/default/rows_carry_project_id"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-07",
+      "file": "main.py",
+      "scope": "_extraction_ledger_scope",
+      "locator": "gate-on IfExp; global also reads unattributed rows",
+      "M": [
+        "T-04/unverified/unknown_rows_not_in_global_material"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "global-material"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-04/unverified/unknown_rows_not_in_global_material"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-16/global/material_excludes_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-08",
+      "file": "main.py",
+      "scope": "_extraction_ledger_scope",
+      "locator": "project Return; project extraction reads global rows",
+      "M": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-06/moved-in/project_material_excludes_global_period"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-material",
+        "project-extract"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-07/project/reads_that_project_only",
+        "T-09/on/project_turn_extracts",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-07/project/reads_that_project_only",
+        "T-09/on/project_turn_extracts",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-09",
+      "file": "main.py",
+      "scope": "_snapshot_extraction_material",
+      "locator": "snapshot Call ledger_scope keyword removed",
+      "M": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-14/call-detector/every_material_read_names_its_scope"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "global-material",
+        "project-material",
+        "static"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-14/call-detector/both_material_reads_present_and_scoped",
+        "T-14/call-detector/every_material_read_names_its_scope",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-14/call-detector/both_material_reads_present_and_scoped",
+        "T-14/call-detector/every_material_read_names_its_scope",
+        "T-14/call-detector/samples",
+        "T-14/rewrite-detector/no_statement_moves_a_memory_between_scopes",
+        "T-14/rewrite-detector/samples",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-10",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "_extract_and_save_batch Call ledger_scope keyword removed",
+      "M": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-14/call-detector/every_material_read_names_its_scope"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "global-material",
+        "project-material",
+        "static"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-14/call-detector/every_material_read_names_its_scope",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-14/call-detector/both_material_reads_present_and_scoped",
+        "T-14/call-detector/every_material_read_names_its_scope",
+        "T-14/call-detector/samples",
+        "T-14/rewrite-detector/no_statement_moves_a_memory_between_scopes",
+        "T-14/rewrite-detector/samples",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-11",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "skip_project If test; every project turn skips",
+      "M": [
+        "T-02/metadata/project_turn_extracts",
+        "T-02/payload/project_turn_extracts",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-extract"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-09/on/project_turn_extracts",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-09/on/project_turn_extracts",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-12",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "project_memory_extract_enabled Await; rollback switch ignored",
+      "M": [
+        "T-09/off/project_turn_skips"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "rollback"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-09/off/project_turn_skips"
+      ],
+      "A": [
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-09/off/project_turn_skips",
+        "T-09/on/project_turn_extracts",
+        "T-09/schema/default_on_and_boolean",
+        "T-09/schema/panel_lists_the_switch"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-13",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "skip_project BoolOp; ledger gate no longer required",
+      "M": [
+        "T-08/project/project_turn_skips_while_gate_off"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "gate-off"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-08/project/project_turn_skips_while_gate_off"
+      ],
+      "A": [
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/global/still_extracts_from_unattributed_rows",
+        "T-08/manual/known_project_rows_never_reach_global"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-14",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "project counter Subscript key; all projects share one count",
+      "M": [
+        "T-05/separate/five_mixed_turns_no_extraction",
+        "T-05/separate/project_counts_only_its_own_turns"
+      ],
+      "explicit_A": [
+        "T-05/separate/global_third_turn_extracts"
+      ],
+      "A_tags": [
+        "cadence",
+        "project-extract"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/five_mixed_turns_no_extraction",
+        "T-05/separate/global_third_turn_extracts",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts"
+      ],
+      "A": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/global_third_turn_extracts",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-09/on/project_turn_extracts",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 5,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-15",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "project_scope If in counter block; project turns push the global count",
+      "M": [
+        "T-05/separate/five_mixed_turns_no_extraction",
+        "T-05/separate/global_counts_only_global_turns"
+      ],
+      "explicit_A": [
+        "T-05/separate/global_third_turn_extracts"
+      ],
+      "A_tags": [
+        "cadence",
+        "project-extract"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/five_mixed_turns_no_extraction",
+        "T-05/separate/global_counts_only_global_turns",
+        "T-05/separate/global_third_turn_extracts",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only"
+      ],
+      "A": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/global_third_turn_extracts",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-09/on/project_turn_extracts",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-16",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "project failure-restore Assign removed",
+      "M": [
+        "T-05/failure/failed_project_retries_on_next_turn"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "cadence"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-05/failure/failed_project_retries_on_next_turn"
+      ],
+      "A": [
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-17",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "is_regenerate If in project counter; regenerate counts as a turn",
+      "M": [
+        "T-05/regenerate/regenerate_does_not_advance_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "cadence"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-05/regenerate/regenerate_does_not_advance_project"
+      ],
+      "A": [
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-18",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "global get_recent_memories visible_scope keyword removed",
+      "M": [
+        "T-13/global/pool_excludes_project_memories"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "contrast"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/global/pool_excludes_project_memories"
+      ],
+      "A": [
+        "T-13/global/pool_excludes_project_memories",
+        "T-13/manual-global/pool_excludes_project_memories",
+        "T-13/project/pool_is_global_plus_own_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-19",
+      "file": "main.py",
+      "scope": "api_extract_now",
+      "locator": "global get_recent_memories visible_scope keyword removed",
+      "M": [
+        "T-13/manual-global/pool_excludes_project_memories"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "contrast"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-13/manual-global/pool_excludes_project_memories"
+      ],
+      "A": [
+        "T-13/global/pool_excludes_project_memories",
+        "T-13/manual-global/pool_excludes_project_memories",
+        "T-13/project/pool_is_global_plus_own_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-20",
+      "file": "main.py",
+      "scope": "api_extract_now",
+      "locator": "snapshot Call ledger_scope keyword removed",
+      "M": [
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-14/call-detector/both_material_reads_present_and_scoped",
+        "T-14/call-detector/every_material_read_names_its_scope"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "manual",
+        "global-material",
+        "project-material",
+        "static"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-14/call-detector/both_material_reads_present_and_scoped",
+        "T-14/call-detector/every_material_read_names_its_scope"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/bad:blank/rejected_before_any_extraction",
+        "T-07/bad:list/rejected_before_any_extraction",
+        "T-07/bad:missing/rejected_before_any_extraction",
+        "T-07/bad:number/rejected_before_any_extraction",
+        "T-07/bad:too-long/rejected_before_any_extraction",
+        "T-07/deleted-project/rejected",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-13/manual-global/pool_excludes_project_memories",
+        "T-14/call-detector/both_material_reads_present_and_scoped",
+        "T-14/call-detector/every_material_read_names_its_scope",
+        "T-14/call-detector/samples",
+        "T-14/rewrite-detector/no_statement_moves_a_memory_between_scopes",
+        "T-14/rewrite-detector/samples",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-21",
+      "file": "main.py",
+      "scope": "api_extract_now",
+      "locator": "_project_exists Await; unknown project accepted",
+      "M": [
+        "T-07/bad:missing/rejected_before_any_extraction",
+        "T-07/deleted-project/rejected"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "manual"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-07/bad:blank/rejected_before_any_extraction",
+        "T-07/bad:missing/rejected_before_any_extraction",
+        "T-07/bad:too-long/rejected_before_any_extraction",
+        "T-07/deleted-project/rejected"
+      ],
+      "A": [
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/bad:blank/rejected_before_any_extraction",
+        "T-07/bad:list/rejected_before_any_extraction",
+        "T-07/bad:missing/rejected_before_any_extraction",
+        "T-07/bad:number/rejected_before_any_extraction",
+        "T-07/bad:too-long/rejected_before_any_extraction",
+        "T-07/deleted-project/rejected",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-13/manual-global/pool_excludes_project_memories"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-22",
+      "file": "main.py",
+      "scope": "api_extract_now",
+      "locator": "isinstance Call; non-string ID no longer refused as invalid",
+      "M": [
+        "T-07/bad:list/rejected_before_any_extraction",
+        "T-07/bad:number/rejected_before_any_extraction"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "manual"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-07/bad:list/rejected_before_any_extraction",
+        "T-07/bad:number/rejected_before_any_extraction"
+      ],
+      "A": [
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/bad:blank/rejected_before_any_extraction",
+        "T-07/bad:list/rejected_before_any_extraction",
+        "T-07/bad:missing/rejected_before_any_extraction",
+        "T-07/bad:number/rejected_before_any_extraction",
+        "T-07/bad:too-long/rejected_before_any_extraction",
+        "T-07/deleted-project/rejected",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-13/manual-global/pool_excludes_project_memories"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-23",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "only_global Assign; scope=global ignored",
+      "M": [
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global",
+        "T-10/scope=global/global_rows_and_count"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing",
+        "mcp-recent"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global",
+        "T-10/scope=global/global_rows_and_count"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-24",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "only_project Assign; project_id ignored",
+      "M": [
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-25",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "validation If test; conflicting or unknown scope accepted",
+      "M": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-26",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "count_scope Assign; total counts every scope",
+      "M": [
+        "T-10/mcp/public_recent_total_is_global",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing",
+        "mcp-recent"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/mcp/public_recent_total_is_global",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-27",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "row dict project_id key removed",
+      "M": [
+        "T-10/default/rows_carry_project_id"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/default/rows_carry_project_id"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-28",
+      "file": "mcp_server.py",
+      "scope": "get_recent",
+      "locator": "params Dict scope key removed",
+      "M": [
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "mcp-recent"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global"
+      ],
+      "A": [
+        "T-10/mcp/public_recent_lists_global_only",
+        "T-10/mcp/public_recent_total_is_global"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-29",
+      "file": "daily_digest.py",
+      "scope": "_run_daily_digest_impl",
+      "locator": "fragments SELECT literal; project filter removed",
+      "M": [
+        "T-11/digest/model_never_sees_project_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "digest"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-11/digest/model_never_sees_project_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "A": [
+        "T-11/day-page/outline_excludes_project_fragments",
+        "T-11/digest/model_never_sees_project_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-30",
+      "file": "daily_digest.py",
+      "scope": "_render_day_page",
+      "locator": "fragments SELECT literal; project filter removed",
+      "M": [
+        "T-11/day-page/outline_excludes_project_fragments"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "digest"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-11/day-page/outline_excludes_project_fragments"
+      ],
+      "A": [
+        "T-11/day-page/outline_excludes_project_fragments",
+        "T-11/digest/model_never_sees_project_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-31",
+      "file": "main.py",
+      "scope": "api_sync_export",
+      "locator": "memories SELECT literal; project_id column dropped",
+      "M": [
+        "T-12/export/memories_carry_project_id",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "backup"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-12/export/memories_carry_project_id",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "A": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global",
+        "T-12/export/memories_carry_project_id",
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-32",
+      "file": "main.py",
+      "scope": "api_sync_import_backup",
+      "locator": "save_memory Call project_id keyword removed",
+      "M": [
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "backup"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "A": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global",
+        "T-12/export/memories_carry_project_id",
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-33",
+      "file": "main.py",
+      "scope": "api_sync_import_backup",
+      "locator": "malformed-scope Continue; row restored as global instead",
+      "M": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "backup"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global"
+      ],
+      "A": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global",
+        "T-12/export/memories_carry_project_id",
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-34",
+      "file": "main.py",
+      "scope": "api_sync_import_backup",
+      "locator": "malformed-scope If test; blank or over-long scope kept as written",
+      "M": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "backup"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global"
+      ],
+      "A": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global",
+        "T-12/export/memories_carry_project_id",
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-35",
+      "file": "config.py",
+      "scope": "<module>",
+      "locator": "CONFIG_SCHEMA project_memory_extract_enabled default literal",
+      "M": [
+        "T-02/metadata/project_turn_extracts",
+        "T-02/payload/project_turn_extracts",
+        "T-09/schema/default_on_and_boolean"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "rollback",
+        "project-extract"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-09/schema/default_on_and_boolean",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-02/metadata/material_only_project_rows",
+        "T-02/metadata/project_turn_extracts",
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/material_only_project_rows",
+        "T-02/payload/project_turn_extracts",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-09/off/project_turn_skips",
+        "T-09/on/project_turn_extracts",
+        "T-09/schema/default_on_and_boolean",
+        "T-09/schema/panel_lists_the_switch",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-36",
+      "file": "admin-panel/js/config-schema.js",
+      "scope": "<text>",
+      "locator": "rollback page keys list entry removed",
+      "M": [
+        "T-09/schema/panel_lists_the_switch"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "rollback"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-09/schema/panel_lists_the_switch"
+      ],
+      "A": [
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-09/off/project_turn_skips",
+        "T-09/on/project_turn_extracts",
+        "T-09/schema/default_on_and_boolean",
+        "T-09/schema/panel_lists_the_switch"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-37",
+      "file": "database.py",
+      "scope": "_ledger_scope_predicate",
+      "locator": "global branch Return; global extraction reads nothing",
+      "M": [
+        "T-01/metadata/global_material_has_global_turn",
+        "T-01/metadata/global_turn_extracts",
+        "T-01/metadata/saved_rows_are_global",
+        "T-01/payload/global_material_has_global_turn",
+        "T-01/payload/global_turn_extracts",
+        "T-01/payload/saved_rows_are_global",
+        "T-06/moved-out/new_memory_is_global",
+        "T-07/global/saves_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "control",
+        "global-material",
+        "manual",
+        "cadence",
+        "contrast",
+        "http",
+        "rollback",
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_has_global_turn",
+        "T-01/metadata/global_turn_extracts",
+        "T-01/metadata/saved_rows_are_global",
+        "T-01/payload/global_material_has_global_turn",
+        "T-01/payload/global_turn_extracts",
+        "T-01/payload/saved_rows_are_global",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/global_failure_reported",
+        "T-05/separate/global_third_turn_extracts",
+        "T-05/separate/project_third_turn_extracts",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-06/moved-out/later_turn_is_global",
+        "T-06/moved-out/new_memory_is_global",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/global/saves_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-13/global/pool_has_global_memories",
+        "T-13/manual-global/pool_excludes_project_memories",
+        "T-15/global/known_global_rows_only",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-16/global/entry_reaches_background_work",
+        "T-16/global/material_excludes_project_rows"
+      ],
+      "A": [
+        "T-00/ledger/global_rows",
+        "T-00/ledger/metadata_project_rows",
+        "T-00/ledger/no_extraction_below_interval",
+        "T-00/ledger/payload_project_rows",
+        "T-00/ledger/unverified_rows_unknown",
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/metadata/global_material_has_global_turn",
+        "T-01/metadata/global_turn_extracts",
+        "T-01/metadata/saved_rows_are_global",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-01/payload/global_material_has_global_turn",
+        "T-01/payload/global_turn_extracts",
+        "T-01/payload/saved_rows_are_global",
+        "T-02/metadata/no_global_memory_created",
+        "T-02/payload/no_global_memory_created",
+        "T-03/a/extracts_on_its_own_second_turn",
+        "T-04/deleted/conversation_of_deleted_project_skips",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/skips_without_reading_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-05/failure/failure_restores_only_that_scope",
+        "T-05/failure/global_failure_reported",
+        "T-05/failure/project_failure_reported",
+        "T-05/regenerate/regenerate_does_not_advance_project",
+        "T-05/separate/each_counter_resets_alone",
+        "T-05/separate/five_mixed_turns_no_extraction",
+        "T-05/separate/global_counts_only_global_turns",
+        "T-05/separate/global_third_turn_extracts",
+        "T-05/separate/project_counts_only_its_own_turns",
+        "T-05/separate/project_third_turn_extracts",
+        "T-05/trigger/trigger_keeps_counters",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-06/moved-out/later_turn_is_global",
+        "T-06/moved-out/new_memory_is_global",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/bad:blank/rejected_before_any_extraction",
+        "T-07/bad:list/rejected_before_any_extraction",
+        "T-07/bad:missing/rejected_before_any_extraction",
+        "T-07/bad:number/rejected_before_any_extraction",
+        "T-07/bad:too-long/rejected_before_any_extraction",
+        "T-07/deleted-project/rejected",
+        "T-07/global/reads_global_material_only",
+        "T-07/global/saves_global",
+        "T-07/project/reads_that_project_only",
+        "T-07/project/saves_in_that_project",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/global/still_extracts_from_unattributed_rows",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-08/project/legacy_rows_have_no_scope",
+        "T-08/project/project_turn_skips_while_gate_off",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-09/off/project_turn_skips",
+        "T-09/on/project_turn_extracts",
+        "T-09/schema/default_on_and_boolean",
+        "T-09/schema/not_synced_to_clients",
+        "T-09/schema/panel_lists_the_switch",
+        "T-10/default/every_scope_as_before",
+        "T-10/scope=all/every_scope",
+        "T-10/search/default_search_is_global",
+        "T-10/search/global_search",
+        "T-11/day-page/outline_has_global_fragments",
+        "T-11/digest/global_fragments_digested",
+        "T-11/digest/model_sees_global_fragments",
+        "T-11/few/lone_global_fragment_promoted",
+        "T-12/old-backup/no_project_key_restores_as_global",
+        "T-12/old-backup/null_or_empty_project_restores_as_global",
+        "T-13/global/pool_excludes_project_memories",
+        "T-13/global/pool_has_global_memories",
+        "T-13/manual-global/pool_excludes_project_memories",
+        "T-13/project/pool_is_global_plus_own_project",
+        "T-14/call-detector/samples",
+        "T-14/rewrite-detector/no_statement_moves_a_memory_between_scopes",
+        "T-14/rewrite-detector/samples",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/legacy/old_signature_reads_everything",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows",
+        "T-16/global/entry_reaches_background_work",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-38",
+      "file": "database.py",
+      "scope": "<module>",
+      "locator": "CONVERSATIONS_NOT_PROJECT_SCOPE Assign; gate-off read drops unattributed rows",
+      "M": [
+        "T-08/global/still_extracts_from_unattributed_rows"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "gate-off",
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-08/global/still_extracts_from_unattributed_rows",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "A": [
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/global/still_extracts_from_unattributed_rows",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-39",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "only_global Assign; every listing becomes global-only",
+      "M": [
+        "T-10/default/every_scope_as_before",
+        "T-10/scope=all/every_scope"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/default/every_scope_as_before",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=all/every_scope"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-40",
+      "file": "daily_digest.py",
+      "scope": "_run_daily_digest_impl",
+      "locator": "fragments SELECT literal; project filter inverted",
+      "M": [
+        "T-11/digest/global_fragments_digested",
+        "T-11/digest/model_sees_global_fragments",
+        "T-11/few/lone_global_fragment_promoted"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "digest"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-11/digest/global_fragments_digested",
+        "T-11/digest/model_sees_global_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/lone_global_fragment_promoted",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "A": [
+        "T-11/day-page/outline_excludes_project_fragments",
+        "T-11/digest/model_never_sees_project_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-41",
+      "file": "daily_digest.py",
+      "scope": "_render_day_page",
+      "locator": "fragments SELECT literal; project filter inverted",
+      "M": [
+        "T-11/day-page/outline_has_global_fragments"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "digest"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-11/day-page/outline_excludes_project_fragments",
+        "T-11/day-page/outline_has_global_fragments"
+      ],
+      "A": [
+        "T-11/day-page/outline_excludes_project_fragments",
+        "T-11/digest/model_never_sees_project_fragments",
+        "T-11/digest/project_fragments_untouched",
+        "T-11/few/project_fragment_untouched"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-42",
+      "file": "main.py",
+      "scope": "api_sync_import_backup",
+      "locator": "no-scope Assign; rows without a project are skipped",
+      "M": [
+        "T-12/old-backup/no_project_key_restores_as_global",
+        "T-12/old-backup/null_or_empty_project_restores_as_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "backup"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global",
+        "T-12/old-backup/no_project_key_restores_as_global",
+        "T-12/old-backup/null_or_empty_project_restores_as_global",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "A": [
+        "T-12/bad:blank/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:list/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:number/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:object/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:too-long/malformed_scope_is_skipped_not_made_global",
+        "T-12/bad:true/malformed_scope_is_skipped_not_made_global",
+        "T-12/export/memories_carry_project_id",
+        "T-12/project-absent/keeps_its_project",
+        "T-12/project-absent/never_becomes_global",
+        "T-12/project-absent/not_visible_to_global_search",
+        "T-12/roundtrip/project_fragment_comes_back_in_its_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-43",
+      "file": "database.py",
+      "scope": "snapshot_recent_conversation",
+      "locator": "ledger_scope keyword; old signature silently global",
+      "M": [
+        "T-15/legacy/old_signature_reads_everything"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "reader"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-15/legacy/old_signature_reads_everything"
+      ],
+      "A": [
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-44",
+      "file": "main.py",
+      "scope": "_commit_memory_batch",
+      "locator": "_insert_memory_tx Call project_id keyword; project results saved as global",
+      "M": [
+        "T-02/metadata/no_global_memory_created",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/no_global_memory_created",
+        "T-02/payload/saved_with_project_id",
+        "T-07/project/saves_in_that_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-save"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-02/metadata/no_global_memory_created",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/no_global_memory_created",
+        "T-02/payload/saved_with_project_id",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-07/project/saves_in_that_project",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "A": [
+        "T-02/metadata/result_reports_saved_one",
+        "T-02/metadata/saved_with_project_id",
+        "T-02/payload/result_reports_saved_one",
+        "T-02/payload/saved_with_project_id",
+        "T-03/both/each_saved_in_its_project",
+        "T-05/failure/failed_project_retries_on_next_turn",
+        "T-06/moved-out/project_memories_stay_put",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-45",
+      "file": "main.py",
+      "scope": "process_memories_background",
+      "locator": "quarantined_project If test; unverified projects extracted as global",
+      "M": [
+        "T-04/deleted/conversation_of_deleted_project_skips",
+        "T-04/unverified/skips_without_reading_material"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "global-material"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-04/deleted/conversation_of_deleted_project_skips",
+        "T-04/unverified/skips_without_reading_material"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-16/global/material_excludes_project_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-46",
+      "file": "database.py",
+      "scope": "get_recent_conversation",
+      "locator": "SELECT ORDER BY; the window takes the oldest rows",
+      "M": [
+        "T-15/limit/project_limit_takes_newest"
+      ],
+      "explicit_A": [
+        "T-15/legacy/old_signature_reads_everything"
+      ],
+      "A_tags": [
+        "reader",
+        "global-material",
+        "project-material"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-15/legacy/old_signature_reads_everything",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/own_rows_only",
+        "T-15/unattributed/everything_but_known_project_rows"
+      ],
+      "A": [
+        "T-01/interval/global_window_is_global_turns",
+        "T-01/metadata/global_material_excludes_project_rows",
+        "T-01/payload/global_material_excludes_project_rows",
+        "T-02/metadata/material_only_project_rows",
+        "T-02/payload/material_only_project_rows",
+        "T-03/a/material_is_a_only",
+        "T-03/b/material_is_b_only",
+        "T-04/deleted/rows_of_deleted_project_not_in_global_material",
+        "T-04/unverified/unknown_rows_not_in_global_material",
+        "T-05/trigger/trigger_word_extracts_in_its_project_only",
+        "T-06/client-stops-sending-project/global_material_excludes_project_period",
+        "T-06/moved-in/project_material_excludes_global_period",
+        "T-06/moved-out/global_material_excludes_project_period",
+        "T-07/absent:empty-body/means_global",
+        "T-07/absent:empty-string/means_global",
+        "T-07/absent:null/means_global",
+        "T-07/global/reads_global_material_only",
+        "T-07/project/reads_that_project_only",
+        "T-08/global/known_project_rows_never_reach_global",
+        "T-08/manual/known_project_rows_never_reach_global",
+        "T-09/off/global_material_filter_is_not_switchable",
+        "T-15/deletion/scoped_snapshot_detects_deleted_source",
+        "T-15/global/known_global_rows_only",
+        "T-15/invalid/malformed_scope_raises",
+        "T-15/legacy/old_signature_reads_everything",
+        "T-15/limit/limit_counts_rows_of_the_scope",
+        "T-15/limit/project_limit_takes_newest",
+        "T-15/project/other_project",
+        "T-15/project/own_rows_only",
+        "T-15/sources/snapshot_names_only_sessions_it_read",
+        "T-15/unattributed/everything_but_known_project_rows",
+        "T-16/global/material_excludes_project_rows",
+        "T-16/project:metadata/extracts_into_project",
+        "T-16/project:payload/extracts_into_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    }
+  ],
+  "preflight": {
+    "returncode": 0,
+    "complete": true,
+    "green": true,
+    "counts": {
+      "PASS": 71,
+      "FAIL": 0,
+      "ERROR": 0
+    },
+    "assertion_counts": {
+      "PASS": 132,
+      "FAIL": 0,
+      "ERROR": 0
+    }
+  },
+  "restored_returncode": 0,
+  "restored_identity_sets_equal": true,
+  "temporary_sources_restored": true,
+  "status": "PASS",
+  "counts": {
+    "RED": 46
+  },
+  "checkout_clean_after": true
+}
