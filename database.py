@@ -1096,6 +1096,38 @@ def calculate_heat(row, params: dict = None) -> float:
 # 不得就地手写条件，避免各处漂移。
 CONVERSATIONS_GLOBAL_SCOPE = "scope_known = TRUE AND project_id IS NULL"
 
+# KIWI-PROJ-02：提取素材按「这句话发生在哪」读账本。一行写入时记下的归属就是它的归属，
+# 对话后来被移进移出项目不改变它。三种读法，消费者一律经 `_ledger_scope_predicate`：
+#   ("global", None)            → 只读归属已知的全局行（即上面的 CONVERSATIONS_GLOBAL_SCOPE）
+#   ("live_project", <项目 ID>) → 只读归属已知、属于该项目的行
+#   ("global_or_unknown", None) → 事件账本写入开关关着时全局提取用：新行不带归属，只能连同
+#                                  归属未知的行一起读；但归属已知是项目的行仍然排除在外——
+#                                  这一条不受任何开关控制。
+CONVERSATIONS_NOT_PROJECT_SCOPE = "NOT (scope_known = TRUE AND project_id IS NOT NULL)"
+
+
+def _validate_ledger_scope(ledger_scope) -> None:
+    if not isinstance(ledger_scope, tuple) or len(ledger_scope) != 2:
+        raise ValueError("invalid ledger_scope")
+    mode, pid = ledger_scope
+    if mode in ("global", "global_or_unknown") and pid is None:
+        return
+    if mode == "live_project" and isinstance(pid, str) and pid:
+        return
+    raise ValueError("invalid ledger_scope")
+
+
+def _ledger_scope_predicate(ledger_scope, params: list) -> str:
+    """把一种素材读法翻成 conversations 上的 WHERE 条件；项目 ID 一律参数化。"""
+    _validate_ledger_scope(ledger_scope)
+    mode, pid = ledger_scope
+    if mode == "global":
+        return f"({CONVERSATIONS_GLOBAL_SCOPE})"
+    if mode == "global_or_unknown":
+        return f"({CONVERSATIONS_NOT_PROJECT_SCOPE})"
+    params.append(pid)
+    return f"(scope_known = TRUE AND project_id = ${len(params)})"
+
 
 class SessionDeletedError(Exception):
     """这段对话已被永久删除，普通同步通道不得复活它。"""
@@ -1499,13 +1531,22 @@ async def get_recent_messages(session_id: str, limit: int = 20):
         return list(reversed(rows))
 
 
-async def get_recent_conversation(limit: int = 20):
+async def get_recent_conversation(limit: int = 20, *, ledger_scope=None):
     """获取最近 N 条对话记录（不限 session，按时间倒序取再正序返回）。
 
     每行同时带回 `session_id`、该会话的 `source_rev`（缺行为 0）与全局 `reset_generation`，
     **且必须来自这一条 SELECT 的同一快照**：若先读正文再补查版本，一次删除恰好夹在两次
     查询之间时会造出「旧正文 + 新版本」——这是唯一能骗过保存前比对的组合。
+
+    `ledger_scope`（仅关键字，KIWI-PROJ-02）：给了就只读该归属的行，N 数的是过滤之后的行；
+    不给是旧签名旧语义（不分归属）。**提取素材的调用方必须显式给**，见
+    `_ledger_scope_predicate`。过滤条件就在这同一条 SELECT 里，快照合同不变。
     """
+    params: list = []
+    where = ""
+    if ledger_scope is not None:
+        where = "WHERE " + _ledger_scope_predicate(ledger_scope, params) + " "
+    params.append(limit)
     pool = await get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
@@ -1514,19 +1555,22 @@ async def get_recent_conversation(limit: int = 20):
             "       (SELECT reset_generation FROM deletion_epoch WHERE id = 1) AS reset_generation "
             "FROM conversations c "
             "LEFT JOIN session_source_rev r ON r.session_id = c.session_id "
-            "ORDER BY c.created_at DESC, c.id DESC LIMIT $1",
-            limit,
+            f"{where}"
+            f"ORDER BY c.created_at DESC, c.id DESC LIMIT ${len(params)}",
+            *params,
         )
         return list(reversed(rows))
 
 
-async def snapshot_recent_conversation(limit: int = 20) -> dict:
+async def snapshot_recent_conversation(limit: int = 20, *, ledger_scope=None) -> dict:
     """把最近 N 条对话读成一份不可变素材快照，交给 `save_if_sources_unchanged` 比对。
 
     返回 `{"rows": (...), "sources": {session_id: rev}, "generation": int}`。
+    `ledger_scope` 含义同 `get_recent_conversation`。
     """
     return await _build_source_snapshot(
-        await get_recent_conversation(limit=limit), session_key="session_id"
+        await get_recent_conversation(limit=limit, ledger_scope=ledger_scope),
+        session_key="session_id",
     )
 
 
@@ -3309,7 +3353,8 @@ async def get_recent_memories(limit: int = 20, category_id: int = None, project_
                   COALESCE(m.source, 'ai_extracted') as source,
                   COALESCE(m.resolution, 1.0) as resolution,
                   COALESCE(m.is_permanent, false) as is_permanent,
-                  COALESCE(m.access_count, 0) as access_count
+                  COALESCE(m.access_count, 0) as access_count,
+                  m.project_id
            FROM memories m LEFT JOIN memory_categories c ON m.category_id = c.id
            WHERE COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
              AND (m.valid_until IS NULL OR m.valid_until > NOW())"""

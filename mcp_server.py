@@ -157,9 +157,10 @@ async def get_recent(limit: int = 20) -> str:
 
     try:
         async with httpx.AsyncClient(timeout=15, headers=GATEWAY_HEADERS) as client:
+            # 公共 MCP 没有项目上下文，只看全局记忆（项目记忆不出项目）。
             resp = await client.get(
                 f"{GATEWAY_BASE}/debug/memories",
-                params={"limit": limit},
+                params={"limit": limit, "scope": "global"},
             )
             data = resp.json()
 

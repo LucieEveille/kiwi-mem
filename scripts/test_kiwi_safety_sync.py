@@ -2861,11 +2861,12 @@ async def test_w2_03_entry_and_panel(client: httpx.AsyncClient) -> None:
     passed("T-W2-03-11 explicitly invalid turn_key is rejected at the request entry")
     begin("T-W2-03-23")
 
-    # ---- 23. project turns keep their scope and still skip extraction -------
+    # ---- 23. project turns keep their scope; what they produce stays in the project ----
+    # KIWI-PROJ-02 reversed this arm: 1.x skipped extraction for project turns, 2.0
+    # extracts them into the project.  The invariant that survives is the second half
+    # of the old arm -- nothing a project turn produces may land in the global pool.
     # This must go through process_memories_background with memory ON and a trigger
-    # word present, so the turn would genuinely reach extraction if the project skip
-    # were removed.  Calling append_turn_events_atomic directly would never enter the
-    # extraction path at all, and the guard would stay green with the skip deleted.
+    # word present, so the turn genuinely reaches extraction.
     await _truncate("conversations", "chat_conversations", "chat_projects", "memories")
     await _pool_execute("INSERT INTO chat_projects (id, name) VALUES ('w203-proj', 'p')")
     await _pool_execute(
@@ -2877,18 +2878,35 @@ async def test_w2_03_entry_and_panel(client: httpx.AsyncClient) -> None:
     try:
         await _upsert_config(mem_key, "true")
         trigger_word = next(w for w in app_module.MEMORY_TRIGGER_WORDS if w)
-        result = await app_module.process_memories_background(
-            "w203-proj-c", f"{trigger_word}我最喜欢奇异果", "好，我记住了", "m",
-            project_id="w203-proj", extract_enabled=True,
-            client_gave_conv_id=True, turn_key="pk",
-        )
-        require(isinstance(result, dict) and result.get("action") == "skip_project",
-                f"a project turn must short-circuit before extraction, got {result!r}")
+        project_material = []
+
+        async def project_extract(messages, *args, **kwargs):
+            project_material.append([m["content"] for m in messages])
+            return [{"content": "W203 project fact: kiwi is the favourite fruit",
+                     "importance": 5, "title": "W203 project fact"}]
+
+        with (
+            patch.object(app_module, "extract_memories", project_extract),
+            patch.object(database, "get_embedding", _none_embedding),
+        ):
+            result = await app_module.process_memories_background(
+                "w203-proj-c", f"{trigger_word}我最喜欢奇异果", "好，我记住了", "m",
+                project_id="w203-proj", extract_enabled=True,
+                client_gave_conv_id=True, turn_key="pk",
+            )
+        require(isinstance(result, dict) and result.get("action") == "extract"
+                and len(project_material) == 1,
+                f"a project turn must be extracted inside its project, got {result!r}")
         rows = await _ledger_rows("w203-proj-c")
         require(len(rows) == 2, f"project turn must still land two ledger rows, got {len(rows)}")
         require(all(r["scope_known"] is True and r["project_id"] == "w203-proj" for r in rows),
                 f"project turn lost its scope: {[(r['scope_known'], r['project_id']) for r in rows]}")
-        require(await _pool_fetchval("SELECT COUNT(*) FROM memories") == 0,
+        saved_scopes = [r["project_id"] for r in await _pool_fetch(
+            "SELECT project_id FROM memories ORDER BY id")]
+        require(saved_scopes == ["w203-proj"],
+                f"project extraction must save into the project only, got {saved_scopes!r}")
+        require(await _pool_fetchval(
+            "SELECT COUNT(*) FROM memories WHERE project_id IS NULL") == 0,
                 "a project turn leaked fragments into the global memory pool")
         require(not await _pool_fetchval(
             "SELECT EXISTS(SELECT 1 FROM conversations WHERE session_id = 'w203-proj-c' "
@@ -2899,7 +2917,7 @@ async def test_w2_03_entry_and_panel(client: httpx.AsyncClient) -> None:
             await _upsert_config(mem_key, mem_prev)
         else:
             await _pool_execute("DELETE FROM gateway_config WHERE key = $1", mem_key)
-    passed("T-W2-03-23 project turns record their scope and never reach global extraction")
+    passed("T-W2-03-23 project turns record their scope and extract into their own project only")
     begin("T-W2-03-24")
 
     # ---- 24. both gates are registered on both sides and settable ----------
@@ -6961,6 +6979,9 @@ async def test_w2_05_scope_contract(client: httpx.AsyncClient) -> None:
         extract_calls.append((args, kwargs))
         return []
 
+    def extract_material(call):
+        return " ".join(str(m.get("content", "")) for m in call[0][0])
+
     before_memories = await _pool_fetchval("SELECT COUNT(*) FROM memories")
     quarantine_log = io.StringIO()
     with (
@@ -6988,13 +7009,19 @@ async def test_w2_05_scope_contract(client: httpx.AsyncClient) -> None:
     require(quarantine_result == {"action": "skip_unverified"}
             and "reason=scope_unverified" in quarantine_log.getvalue(),
             f"quarantine extraction did not emit the frozen skip: {quarantine_result!r}")
-    require(live_result_extract.get("action") == "skip_project",
-            f"live project extraction did not skip: {live_result_extract!r}")
-    require(len(extract_calls) == 1 and global_result_extract.get("action") == "extract",
-            f"global extraction did not reach the extractor exactly once: "
+    # KIWI-PROJ-02 reversed the live-project half of this arm: a live project turn is
+    # now extracted (inside its project) instead of skipped.  Quarantine still never
+    # reaches the extractor, so exactly two calls remain: live project, then global.
+    require(live_result_extract.get("action") == "extract",
+            f"live project extraction did not run inside the project: {live_result_extract!r}")
+    require(len(extract_calls) == 2 and global_result_extract.get("action") == "extract",
+            f"live and global extraction did not reach the extractor exactly once each: "
             f"{len(extract_calls)} / {global_result_extract!r}")
+    require("W205SENT" in extract_material(extract_calls[0])
+            and "W205SENT" in extract_material(extract_calls[1]),
+            "live/global extraction did not receive its own turn as material")
     require(await _pool_fetchval("SELECT COUNT(*) FROM memories") == before_memories,
-            "quarantine/live extraction skip inserted a memory")
+            "quarantine/live extraction inserted a memory although the extractor returned none")
 
     # Arm 11: metadata changing during provider resolution cannot rewrite this request.
     for mode_name, stream in (("buffered", False), ("stream", True)):
@@ -7610,7 +7637,10 @@ async def test_w2_05_scale_snapshot_and_privacy() -> None:
     tree = ast.parse(db_source)
     frozen_hashes = {
         "get_recent_messages": "8c73cc57ba43ede21829fcbf69f303721244cb95cbc66b01d97a58d60876e0d8",
-        "snapshot_recent_conversation": "b6a63c4c8e3871568dcfbf31706e63482a9b4c8c3587d0c4e8469ed7cf9ee51c",
+        # KIWI-PROJ-02 reissued this fingerprint (was b6a63c4c...9ee51c): the reader gained a
+        # keyword-only `ledger_scope` that it passes straight through.  Called the old way it
+        # still reads every row -- scripts/test_kiwi_proj_02.py T-15 `legacy` holds that.
+        "snapshot_recent_conversation": "402cf9515d6121eecee8f9c82a799ee7deb04eb039491d58629a164bfc090bb0",
     }
     actual_hashes = {
         node.name: hashlib.sha256(ast.get_source_segment(db_source, node).encode("utf-8")).hexdigest()
