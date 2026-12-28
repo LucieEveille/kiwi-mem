@@ -1,5 +1,5 @@
 {
-  "head": "e2f7aee7b6b1e4bca0329813a186edd137f1f54c",
+  "head": "c528256339f9b2d66c8ed60dab671075b89aa820",
   "source_blobs": {
     ".github/workflows/ci.yml": "ef572d5c985ff45d81e2b29699f0dbc4a218cd53",
     "Dockerfile": "81788e51ecedda1f88da5a156ee737ba4f6a5703",
@@ -8,8 +8,8 @@
     "mcp_client.py": "523e55d7747532ae0f176919235303e54fbd6b3a",
     "mcp_server.py": "8ee2860cea185fcc54af64ce2da2e96a508cdea4",
     "requirements.txt": "3a9f75196b32e556241f0bd234511937eb4c000d",
-    "scripts/kiwi_build_01_knives.py": "00470c7c8d8599ac93d82d3294170ae3751c2b95",
-    "scripts/test_kiwi_build_01.py": "4b9cae97ab7ccc836ef3dcc3d310d108ba86e68c",
+    "scripts/kiwi_build_01_knives.py": "7e5d4cba06e4a66a50e513538744ca97216f0a23",
+    "scripts/test_kiwi_build_01.py": "9080b137022bd70dcbe5a09b34b648c7b2f5f09a",
     "scripts/test_kiwi_sec_01b.py": "94ee2e14bef112beb5a55bdda3774b3838e8de3c"
   },
   "preflight": 0,
@@ -30,7 +30,7 @@
       "test": "02",
       "reason": [
         "TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*', 'a.example', 'b.example:*'], allowed_origins=['http://localhost', 'http://localhost:*', 'http://127.0.0.1', 'http://127.0.0.1:*', 'http://[::1]', 'http://[::1]:*', 'https://a.example', 'https://b.example:*']) is not TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*', 'a.example', 'b.example:*'], allowed_origins=['http://localhost', 'http://localhost:*', 'http://127.0.0.1', 'http://127.0.0.1:*', 'http://[::1]', 'http://[::1]:*', 'https://a.example', 'https://b.example:*'])",
-        "<ast.Call object at 0x7fbde95c3510> is not an instance of <class 'ast.Name'>"
+        "<ast.Call object at 0x7fd262ec4950> is not an instance of <class 'ast.Name'>"
       ],
       "exit_code": 1
     },
@@ -255,6 +255,44 @@
       "reason": [
         "Lists differ: [('POST', '/mcp'), ('POST', '/mcp'), ('POS[43 chars]cp')] != []",
         "Lists differ: [('POST', '/mcp'), ('POST', '/mcp'), ('POS[43 chars]cp')] != []"
+      ],
+      "exit_code": 1
+    },
+    {
+      "knife": "K-BUILD-27",
+      "status": "RED",
+      "test": "14",
+      "reason": [
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[59 chars]s/')] != []"
+      ],
+      "exit_code": 1
+    },
+    {
+      "knife": "K-BUILD-28",
+      "status": "RED",
+      "test": "14",
+      "reason": [
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[83 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[83 chars]s/')] != []"
+      ],
+      "exit_code": 1
+    },
+    {
+      "knife": "K-BUILD-29",
+      "status": "RED",
+      "test": "14",
+      "reason": [
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[83 chars]s/')] != []",
+        "Lists differ: [('GET', '/sse'), ('GET', '/sse'), ('POST'[83 chars]s/')] != []"
       ],
       "exit_code": 1
     }
