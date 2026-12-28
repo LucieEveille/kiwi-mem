@@ -2,9 +2,9 @@
 
 ## Unreleased — 2.0.0 integration / KIWI-BUILD-02
 
-升级 mcp 1.29.1 → 1.30.0，清除五条公告（CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563）。连接外部 MCP 服务器（`mcp_servers`）时，跳转只在登记地址的同一来源内跟随，跨主机或跨端口的 3xx 不再跟随。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 行为不变。详见 docs/UPGRADING.md。
+升级 mcp 1.29.1 → 1.30.0，清除五条公告（CVE-2026-59951 / CVE-2026-116685 / CVE-2026-116684 / CVE-2026-116686 / CVE-2026-115563）。连接外部 MCP 服务器（`mcp_servers`）时有两处行为变化：跳转只在登记地址的同一来源内跟随，跳到其他主机、其他端口或从 https 跳回 http 的 3xx 不再跟随；工具的 `outputSchema` 引用远程地址（`$ref` 指向网址）时，网关不再去取，该工具调用失败。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 行为不变。详见 docs/UPGRADING.md。
 
-mcp is upgraded from 1.29.1 to 1.30.0, clearing five advisories. Outbound connections to external MCP servers (`mcp_servers`) now follow redirects only within the configured endpoint's origin; cross-host and cross-port redirects are no longer followed. Kiwi's own MCP endpoints are unchanged. See the upgrade guide.
+mcp is upgraded from 1.29.1 to 1.30.0, clearing five advisories. Two behaviour changes for outbound connections to external MCP servers (`mcp_servers`): redirects are followed only within the configured endpoint's origin, so a 3xx to another host, another port, or from https back to http is no longer followed; and a tool whose `outputSchema` references a remote document (`$ref` to a URL) is no longer fetched by the gateway, so calling that tool fails. Kiwi's own MCP endpoints are unchanged. See the upgrade guide.
 
 ## Unreleased — 2.0.0 integration / KIWI-COMPAT-02-B
 

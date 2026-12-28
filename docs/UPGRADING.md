@@ -169,12 +169,34 @@ Dream 不再改写用户手动锁定的记忆；promote 只允许全局非用户
 
 Dream promotion preserves user locks and only promotes eligible global rows. Retirement atomically rechecks lock state/source and reports actual updates. Historical rows are not migrated.
 
-### 2.0 外部 MCP 服务器的跳转 / Redirects for external MCP servers (BUILD-02)
+### 2.0 外部 MCP 服务器：跳转与远程 schema / External MCP servers: redirects and remote schemas (BUILD-02)
 
-2.0 将 mcp SDK 升到 1.30.0。Kiwi 连接你在 `mcp_servers` 里登记的外部 MCP 服务器时，只在登记地址的同一来源（协议、主机、端口都相同）之内跟随跳转；同一主机默认端口上的 http → https 也会跟随。跳到其他主机或其他端口的 3xx 不再跟随：该服务器的工具列表为空，日志出现 `❌ MCP 连接失败 [登记地址]`。1.7.0 及更早版本会一路跟过去。
+2.0 将 mcp SDK 升到 1.30.0。Kiwi 连接你在 `mcp_servers` 里登记的外部 MCP 服务器时，有两处行为和 SDK 1.29.x 及更早不同。SDK 没有恢复旧行为的开关。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 不受影响。
 
-升级后某个外部工具突然不可用时，用 `curl -si -X POST <登记地址>` 看响应是否为 3xx、`Location` 指向哪里，把登记地址改成最终地址即可。SDK 没有恢复旧行为的开关。Kiwi 自身的 `/memory/mcp`、`/calendar/mcp` 不受影响。
+**一、跳转（3xx）只在登记地址的同一来源内跟随。**
 
-2.0 pins mcp SDK 1.30.0. When Kiwi connects to an external MCP server listed in `mcp_servers`, it follows a redirect only within the configured endpoint's origin (same scheme, host and port), or from http to https on the same host with default ports. A 3xx to another host or port is no longer followed: that server contributes no tools and the log shows `❌ MCP 连接失败 [configured URL]`. Versions up to 1.7.0 followed such redirects.
+- 会跟随：目标与登记地址的协议、主机、端口都相同；或同一主机、两端都是默认端口的 http → https。并且请求方式必须保持不变：流式 HTTP（默认传输）发的是 POST，所以只跟 307 / 308，收到 301 / 302 / 303 一律不跟（旧版会把它改成 GET 跟过去，同样拿不到工具）；SSE 的建流请求是 GET，各种 3xx 都可以。
+- 不再跟随：跳到其他主机、其他端口，或从 https 跳回 http。最后一种最常见：TLS 在反向代理上终止的服务器，常把带尾斜杠的 `https://host/mcp/` 用 307 跳到 `http://host/mcp`。登记地址请不要带尾斜杠（Kiwi 自己的端点在这类平台上也会这样跳，见 KNOWN_ISSUES O-6）。
+- 表现：取工具列表时，这台服务器的工具为空，日志出现 `❌ MCP 连接失败 [登记地址]`；调用工具时，模型收到 `工具调用失败 […]` 或 `服务器连接失败`。SSE 服务器如果只有收消息的地址（POST）被跳走，Kiwi 会等到 SSE 读超时（300 秒）才放弃，期间这次对话请求一直等待。
+- 排查：流式 HTTP 用 `curl -si -X POST <登记地址>`，SSE 用 `curl -si -N --max-time 5 <登记地址>`，看响应是否为 3xx、`Location` 指向哪里，把登记地址改成最终地址。
 
-If an external tool stops working after the upgrade, run `curl -si -X POST <configured URL>`, check for a 3xx status and its `Location`, and register the final URL instead. The SDK offers no switch to restore the previous behaviour. Kiwi's own `/memory/mcp` and `/calendar/mcp` endpoints are unaffected.
+**二、工具的 `outputSchema` 引用远程地址时，调用会失败。**
+
+外部工具如果在 `outputSchema` 里用 `"$ref": "http(s)://…"` 引用网上的文档，SDK 1.29.x 及更早会由网关去取回它；1.30.0 不再去取（CVE-2026-116686 的修复）。这样的工具仍然出现在工具列表里，但一调用就返回 `工具调用失败 […]`。引用 schema 自己 `$defs` 的写法不受影响。需要由工具的作者把远程引用改成内联或 `$defs`。
+
+说明：1.7.0 的 `requirements.txt` 没有钉死 mcp 版本，自行构建的 1.7.0 实际装到哪一版 SDK 取决于构建时间，上面说的「旧行为」以 SDK 1.29.x 及更早为准。
+
+2.0 pins mcp SDK 1.30.0. Two things change when Kiwi connects to an external MCP server listed in `mcp_servers`, compared with SDK 1.29.x and earlier. The SDK offers no switch to restore the previous behaviour. Kiwi's own `/memory/mcp` and `/calendar/mcp` endpoints are unaffected.
+
+**1. Redirects (3xx) are followed only within the configured endpoint's origin.**
+
+- Followed: the target has the same scheme, host and port as the configured URL, or it is the http to https upgrade on the same host with default ports on both sides. The request method must also survive the redirect. Streamable HTTP (the default transport) sends POST, so only 307 and 308 are followed; a 301, 302 or 303 never is (earlier SDKs followed it as a GET, which did not yield tools either). The SSE stream request is a GET, so any 3xx status qualifies.
+- No longer followed: another host, another port, or https back to http. The last one is the common case: a server whose TLS ends at a reverse proxy often answers `https://host/mcp/` (trailing slash) with a 307 to `http://host/mcp`. Register the URL without the trailing slash (Kiwi's own endpoints redirect like this on such platforms, see KNOWN_ISSUES O-6).
+- Symptoms: when listing tools, that server contributes none and the log shows `❌ MCP 连接失败 [configured URL]`; when calling a tool, the model receives `工具调用失败 […]` or `服务器连接失败`. For an SSE server where only the message endpoint (POST) redirects away, Kiwi waits for the SSE read timeout (300 seconds) before giving up, and the chat request waits with it.
+- Diagnosis: run `curl -si -X POST <configured URL>` for streamable HTTP or `curl -si -N --max-time 5 <configured URL>` for SSE, check for a 3xx status and its `Location`, and register the final URL instead.
+
+**2. A tool whose `outputSchema` references a remote document fails when called.**
+
+If an external tool's `outputSchema` contains `"$ref": "http(s)://…"`, SDK 1.29.x and earlier had the gateway fetch that document. 1.30.0 does not fetch it (the fix for CVE-2026-116686). The tool is still listed, but every call returns `工具调用失败 […]`. A `$ref` into the schema's own `$defs` is unaffected. The tool's author has to inline the schema or move it into `$defs`.
+
+Note: 1.7.0's `requirements.txt` did not pin the mcp version, so a self-built 1.7.0 runs whichever SDK was current at build time. "Previous behaviour" above means SDK 1.29.x and earlier.
