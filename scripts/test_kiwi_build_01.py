@@ -598,9 +598,11 @@ class BuildGuards(unittest.TestCase):
 
     def test_T_BUILD_01_16_client_redirect_scheme_rule(self):
         # BUILD-02: the scheme part of the redirect rule. http -> https is followed only on
-        # the same host with default ports; https -> http never is. Default ports cannot be
-        # bound on loopback in CI, so the wire is replaced below the SDK's own HTTP client:
-        # kiwi's list path and the SDK's client factory and redirect handling stay real.
+        # the same host with default ports on both sides; https -> http never is; a Location
+        # that brings credentials of its own never is. Default ports cannot be bound on
+        # loopback in CI, so the wire is replaced below the SDK's own HTTP client: kiwi's
+        # list path and the SDK's client factory and redirect handling stay real. Every
+        # refused case is also driven through the SSE stream request (a GET).
         import httpx
 
         def serve(request):
@@ -620,7 +622,11 @@ class BuildGuards(unittest.TestCase):
             ('http://upgrade.test/mcp','https://upgrade.test/mcp',True),
             ('https://downgrade.test/mcp/','http://downgrade.test/mcp',False),
             ('http://ports.test:8080/mcp','https://ports.test:8443/mcp',False),
+            ('http://fromport.test:8080/mcp','https://fromport.test/mcp',False),
+            ('http://toport.test/mcp','https://toport.test:8443/mcp',False),
             ('https://host.test/mcp','https://www.host.test/mcp',False),
+            ('http://apex.test/mcp','https://www.apex.test/mcp',False),
+            ('https://user.test/mcp','https://name:secret@user.test/mcp',False),
         )
         for configured, target, followed in cases:
             with self.subTest(configured=configured,target=target):
@@ -636,13 +642,75 @@ class BuildGuards(unittest.TestCase):
                 with patch.object(httpx.AsyncHTTPTransport,'handle_async_request',wire):
                     result=self._listed(configured,'streamable_http')
                 self.assertIn(('POST',configured),seen,'request never reached the configured endpoint')
-                reached=[hit for hit in seen if hit[1]==target]
+                beyond=[hit for hit in seen if hit[1]!=configured]
                 if followed:
                     self.assertEqual(result,['build_scheme'])
-                    self.assertTrue(reached)
+                    self.assertIn(('POST',target),beyond)
                 else:
-                    self.assertEqual(reached,[],'redirect outside the allowed scope was followed')
+                    self.assertEqual(beyond,[],'redirect outside the allowed scope was followed')
                     self.assertEqual(result,[])
+                    seen.clear()
+                    with patch.object(httpx.AsyncHTTPTransport,'handle_async_request',wire):
+                        result=self._listed(configured,'sse')
+                    self.assertIn(('GET',configured),seen,'SSE request never reached the configured endpoint')
+                    self.assertEqual([hit for hit in seen if hit[1]!=configured],[],
+                                     'SSE followed a redirect outside the allowed scope')
+                    self.assertEqual(result,[])
+
+    def test_T_BUILD_01_17_client_sse_message_post_scope(self):
+        # BUILD-02: over SSE the messages travel in separate POSTs. A POST redirected to
+        # another origin must not be followed (the tool arguments would go to that origin);
+        # a 307 inside the origin still is. Hand-written SSE server, real sockets.
+        from starlette.applications import Starlette
+        from starlette.responses import RedirectResponse, Response, StreamingResponse
+        from starlette.routing import Route
+
+        def sse_server(location):
+            queues=[]
+            async def stream(request):
+                queue=asyncio.Queue(); queues.append(queue)
+                async def events():
+                    yield 'event: endpoint\ndata: /messages\n\n'
+                    while not await request.is_disconnected():
+                        try:
+                            message=await asyncio.wait_for(queue.get(),.1)
+                        except asyncio.TimeoutError:
+                            continue
+                        yield 'event: message\ndata: '+json.dumps(message)+'\n\n'
+                return StreamingResponse(events(),media_type='text/event-stream')
+            async def hop(request):
+                return RedirectResponse(location(request),status_code=307)
+            async def accept(request):
+                message=await request.json()
+                if message.get('id') is not None:
+                    if message.get('method')=='initialize':
+                        result={'protocolVersion':message['params']['protocolVersion'],'capabilities':{'tools':{}},
+                                'serverInfo':{'name':'build-sse','version':'0'}}
+                    else:
+                        result={'tools':[{'name':'build_sse','description':'sse probe',
+                                          'inputSchema':{'type':'object','properties':{}}}]}
+                    await queues[-1].put({'jsonrpc':'2.0','id':message['id'],'result':result})
+                return Response(status_code=202)
+            return Starlette(routes=[Route('/sse',stream),Route('/messages',hop,methods=['POST']),
+                                     Route('/accepted',accept,methods=['POST'])])
+
+        async def sink(request):
+            return Response(status_code=202)
+        away_hits=[]; front_hits=[]; front_status=[]
+        with self._serving(Starlette(routes=[Route('/accepted',sink,methods=['POST'])]),away_hits) as away_port:
+            front=sse_server(lambda request: f'http://127.0.0.1:{away_port}/accepted')
+            with self._serving(front,front_hits,front_status) as port:
+                self._listed(f'http://127.0.0.1:{port}/sse','sse')
+        self.assertIn(('/messages',307),front_status,'the fixture did not answer the message POST with the redirect')
+        self.assertEqual(away_hits,[],'an SSE message was sent to another origin')
+        self.assertNotIn(('POST','/accepted'),front_hits)
+
+        hits=[]; status=[]
+        with self._serving(sse_server(lambda request: '/accepted'),hits,status) as port:
+            result=self._listed(f'http://127.0.0.1:{port}/sse','sse')
+        self.assertIn(('/messages',307),status)
+        self.assertIn(('POST','/accepted'),hits)
+        self.assertEqual(result,['build_sse'])
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
