@@ -224,6 +224,10 @@ jobs:
           KIWI_BK1_REPORT: /tmp/kiwi_backup_01_guards.json
         run: python scripts/test_kiwi_backup_01.py
 
+      - name: KIWI-BACKUP-01 变异证据（全绿前置；阶段 A 记录 ANCHOR_LOST）
+        if: ${{ !cancelled() && steps.prep-dependencies.outcome == 'success' }}
+        run: python scripts/kiwi_backup_01_knives.py --output /tmp/kiwi_backup_01_knives.json
+
       - name: 保存 BUILD 验证证据
         if: always()
         uses: actions/upload-artifact@v4
