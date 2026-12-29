@@ -478,6 +478,8 @@ async def t03_idempotent():
                dig(body, 'counts', 'conversations', 'unchanged'), dig(body, 'counts', 'projects', 'unchanged')),
               (200, {'created': 0, 'updated': 0, 'unchanged': 10, 'duplicate': 0, 'rejected': 0, 'failed': 0}, 2, 3, 1),
               'FAIL', tags=['identity', 'receipt'])
+        equal('T-03', 'twice', 'configuration_reported_unchanged', dig(body, 'counts', 'config'),
+              {'written': 0, 'unchanged': 5, 'rejected': 0}, 'FAIL', tags=['config', 'receipt'])
     async with world():
         # The restore on the same database the package came from: same rows, recognised by uid.
         await seed_everything()
@@ -875,11 +877,11 @@ async def t09_whole_package():
         ('non-utf8-persona', variant(**{'system_prompt.json': b'\xff'}), 'FAIL'),
         ('memories-not-a-list', variant(**{'memories.json': {'oops': 1}}), 'FAIL'),
         ('projects-not-a-list', variant(**{'projects.json': {'id': 'x'}}), 'FAIL'),
-        ('conversations-not-a-list', variant(**{'conversations.json': 'text'}), 'FAIL'),
+        ('conversations-not-a-list', variant(**{'conversations.json': {'id': 'bk1-c1'}}), 'FAIL'),
         ('categories-not-a-list', variant(**{'memory_categories.json': {'id': 1}}), 'FAIL'),
         ('config-not-an-object', variant(**{'config.json': ['max_inject']}), 'FAIL'),
         ('settings-not-an-object', variant(**{'settings.json': ['user_nickname']}), 'FAIL'),
-        ('persona-not-an-object', variant(**{'system_prompt.json': 'BK1 persona'}), 'FAIL'),
+        ('persona-not-an-object', variant(**{'system_prompt.json': ['BK1 persona']}), 'FAIL'),
         ('persona-content-not-text', variant(**{'system_prompt.json': {'content': 5}}), 'FAIL'),
         ('manifest-not-an-object', variant(**{'manifest.json': ['x']}), 'FAIL'),
         ('manifest-newer', variant(**{'manifest.json': dict(manifest, manifest_version=2)}), 'FAIL'),
