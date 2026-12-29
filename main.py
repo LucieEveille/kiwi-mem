@@ -2271,7 +2271,8 @@ async def chat_completions(request: Request):
     elif (not isinstance(raw_project_id, str)
           or isinstance(raw_project_id, bool)
           or not raw_project_id.strip()
-          or len(raw_project_id) > 128):
+          or len(raw_project_id) > 128
+          or "\x00" in raw_project_id):  # 数据库存不了空字符，这样的 ID 不可能是任何项目
         return JSONResponse(status_code=400, content={
             "error": "invalid_project_id",
             "code": "invalid_project_id",
@@ -3993,6 +3994,9 @@ async def stream_and_capture(headers: dict, body: dict, session_id: str, user_me
 # 记忆管理接口
 # ============================================================
 
+_INT4_MIN, _INT4_MAX = -2 ** 31, 2 ** 31 - 1
+
+
 @app.get("/debug/memories")
 async def debug_memories(
     q: str = "",
@@ -4022,18 +4026,30 @@ async def debug_memories(
 
     # 参数给了却是空值（`scope=`、`project_id=`）一律拒绝，不当作「没给」：调用方手里的项目 ID
     # 是空的时候，不该悄悄退回成「列出全部归属」。
+    # 含空字符的项目 ID 同样拒绝：数据库存不了空字符，它不可能是任何项目。
     if (scope not in (None, "all", "global") or project_id == ""
-            or (scope == "global" and project_id)):
+            or (scope == "global" and project_id)
+            or (project_id and "\x00" in project_id)):
         return stable_error("invalid_request")
     only_global = scope == "global"
     only_project = project_id or None
+
+    # 数据库的整数装不下的筛选值，按「逐行比较会得到什么」作答，不报 500：
+    #   · 分类编号超界 → 没有这个分类，结果为空、总数为 0；
+    #   · 最低重要度高过上界 → 没有记忆够得着，结果为空；低过下界 → 等于没给。
+    no_such_category = category_id is not None and not _INT4_MIN <= category_id <= _INT4_MAX
+    if min_importance is not None and min_importance < _INT4_MIN:
+        min_importance = None
+    nothing_can_match = no_such_category or (min_importance is not None and min_importance > _INT4_MAX)
 
     # 限制查询范围，防止过大请求消耗资源
     limit = max(1, min(limit, 200))
     offset = max(0, offset)
 
     try:
-        if q:
+        if nothing_can_match:
+            memories = []
+        elif q:
             # 搜索路径：search_memories 已经返回 is_permanent / heat
             # 分类、最低重要度和范围一样筛在查询里：取完前 N 条再筛会漏结果，也会给没返回的记召回
             narrow = {"category_id": category_id, "min_importance": min_importance}
@@ -4067,7 +4083,7 @@ async def debug_memories(
         from database import get_memories_count
         count_scope = {"visible_scope": ("global", None)} if only_global else (
             {"project_id": only_project} if only_project else {})
-        total = await get_memories_count(category_id=category_id, **count_scope)
+        total = 0 if no_such_category else await get_memories_count(category_id=category_id, **count_scope)
 
         return {
             "total_memories": total,
@@ -4432,7 +4448,9 @@ async def api_extract_now(request: Request):
             raw = await request.body()
             body = json.loads(raw) if raw.strip() else {}
             if not isinstance(body, dict):
-                body = {}
+                # 请求体不是对象（数组、字符串、数字、null）：调用方多半想指定项目却写错了，
+                # 当成「没带项目」会去整理全局。拒绝，不猜。
+                return stable_error("invalid_request")
             project_id = body.get("project_id")
         except (json.JSONDecodeError, UnicodeDecodeError):
             return stable_error("invalid_request")
@@ -4442,7 +4460,8 @@ async def api_extract_now(request: Request):
         # 项目必须是一个现存的项目，否则在读任何素材之前拒绝——不存在的项目没有架子可放。
         if project_id is None or project_id == "":
             project_id = None
-        elif not isinstance(project_id, str) or not await _project_exists(project_id):
+        elif (not isinstance(project_id, str) or "\x00" in project_id
+              or not await _project_exists(project_id)):
             return JSONResponse(status_code=400, content={
                 "error": "invalid_project_id",
                 "code": "invalid_project_id",

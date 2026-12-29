@@ -1981,8 +1981,8 @@ async def _regen_turn_tx(conn, session_id, assistant_content, model,
     混合期（闸门开→关→开）关闸行与新轮并存时，OR 混选会让带合法 turn_id 的新轮
     误删后写入的 NULL 行。
     """
-    # 连身份一起取回：替换进来的 assistant 必须继承目标 user 的轮次与归属，
-    # 而不是用「本次请求」重新判定的那份——否则同一轮会被撕成两半。
+    # 连身份一起取回：替换进来的 assistant 必须继承目标 user 的轮次，问题和回答的归属
+    # 也必须是同一个——否则同一轮会被撕成两半。归属取哪一个见下方「这一轮记到哪里」。
     latest_user = await conn.fetchrow(
         "SELECT id, turn_id, turn_key, scope_known, project_id FROM conversations "
         "WHERE session_id = $1 AND role = 'user' "
@@ -2045,15 +2045,31 @@ async def _regen_turn_tx(conn, session_id, assistant_content, model,
             session_id, user_id,
         )
 
-    # 身份四件套一律继承目标 user，不用本次请求重新判定的值：
-    #   · 旧客户端重生成不带 turn_key 时，用请求值会把 user 的 k1 配上 assistant 的 NULL；
-    #   · 会话在原轮之后被移进/移出项目，或 metadata 此时才同步完成，用当前判定会让
-    #     同一轮出现「问题在全局、回答在项目」，W2-06 按 scope 消费时这一轮会被撕开，
-    #     项目侧的回答甚至可能单边进入全局池。
-    # 当前 scope 判定只在没有目标 user 可继承的 orphan 分支里兜底。
+    # 轮次身份（turn_id / turn_key）一律继承目标 user，不用本次请求的值：旧客户端重生成
+    # 不带 turn_key 时，用请求值会把 user 的 k1 配上 assistant 的 NULL。
+    #
+    # 这一轮记到哪里（KIWI-PROJ-02）。问题和回答永远同一个归属，不拆开：
+    #   · 对话现在在某个项目里（本次请求的归属是一个项目）→ 整轮都记到这个项目。新回答是
+    #     在这个项目里、带着它的资料写出来的；沿用旧归属会让它落进全局（对话从全局移进
+    #     项目后重新生成）或落进原先的另一个项目，下一次提取就把项目资料带出去了。问题
+    #     跟着一起过去：重新生成就是在现在这个地方把这一轮重做一遍，只挪回答会把一轮撕开。
+    #   · 对话现在不在项目里（全局，或归属无法验证）→ 沿用这一轮原来的归属。在项目里
+    #     问过的话不会因为重新生成变成全局。
+    #   · 这一轮没有轮次锚（事件账本关着时、或升级前写下的行，本来就没有归属）→ 不动它，
+    #     新回答同样不记归属。归属未知的行在账本开着时谁也不读。
+    # 所以一轮只会从全局走进项目、或从一个项目走到另一个项目，不会走回全局。
+    turn_scope_known, turn_project_id = latest_user["scope_known"], latest_user["project_id"]
+    if (latest_turn is not None and scope_known and project_id is not None
+            and (turn_scope_known, turn_project_id) != (True, project_id)):
+        turn_scope_known, turn_project_id = True, project_id
+        await conn.execute(
+            "UPDATE conversations SET scope_known = TRUE, project_id = $3 "
+            "WHERE session_id = $1 AND turn_id = $2",
+            session_id, latest_turn, project_id,
+        )
     await conn.execute(
         _LEDGER_INSERT_SQL, session_id, "assistant", assistant_content, model,
-        latest_user["project_id"], latest_user["scope_known"],
+        turn_project_id, turn_scope_known,
         _to_json(normalize_usage_for_storage(usage)), latest_turn, latest_user["turn_key"],
         assistant_message_id,
     )

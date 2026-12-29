@@ -2571,10 +2571,12 @@ async def test_w2_03_schema_and_atomic() -> None:
     require(rows[1]["turn_key"] == "k1",
             f"replacement assistant must inherit the user's turn_key, got {rows[1]['turn_key']!r}")
 
-    # The turn's scope is decided once, when the turn is written.  If the conversation
-    # is later moved into a project (or its metadata only syncs afterwards), a regenerate
-    # must still inherit the original attribution — otherwise one turn ends up "question
-    # global, answer in project", and W2-06's scope-based consumers tear it apart.
+    # A turn's question and answer always share one scope — otherwise one turn ends up
+    # "question global, answer in project", and scope-based consumers tear it apart.
+    # Which scope a regenerate writes (KIWI-PROJ-02): if the conversation was moved into a
+    # project after the turn (or its metadata only synced afterwards), the whole turn is
+    # written into that project. The new answer was produced there, with that project's
+    # material; inheriting "global" would hand it to the next global extraction.
     await _truncate("conversations", "chat_conversations", "chat_projects")
     moved_sid = "w203-moved"
     await _pool_execute("INSERT INTO chat_projects (id, name) VALUES ('w203-moved-p', 'moved')")
@@ -2597,10 +2599,24 @@ async def test_w2_03_schema_and_atomic() -> None:
             == (after[1]["scope_known"], after[1]["project_id"]),
             f"regenerate split the turn's scope: user={(after[0]['scope_known'], after[0]['project_id'])} "
             f"assistant={(after[1]['scope_known'], after[1]['project_id'])}")
-    require((after[1]["scope_known"], after[1]["project_id"])
-            == (original[0]["scope_known"], original[0]["project_id"]),
-            "replacement assistant re-judged scope instead of inheriting the original turn's")
+    require((original[0]["scope_known"], original[0]["project_id"]) == (True, None)
+            and (after[1]["scope_known"], after[1]["project_id"]) == (True, "w203-moved-p"),
+            "a turn regenerated after its conversation entered a project must be written into that project: "
+            f"before={(original[0]['scope_known'], original[0]['project_id'])} "
+            f"after={(after[1]['scope_known'], after[1]['project_id'])}")
+    require(after[0]["id"] == original[0]["id"] and after[0]["content"] == "u",
+            "regenerate after a move must keep the user row itself")
     require(after[1]["turn_key"] == "mk", "replacement assistant lost the original turn_key")
+    # The other way round nothing moves: a turn asked inside a project keeps that project
+    # after the conversation has left it, so a regenerate never turns project words global.
+    await _pool_execute("UPDATE chat_conversations SET project_id = NULL WHERE id = $1", moved_sid)
+    await database.append_turn_events_atomic(
+        moved_sid, "u", "a-after-leaving", "m", client_gave_conv_id=True, is_regenerate=True
+    )
+    left = await _ledger_rows(moved_sid)
+    require([(r["scope_known"], r["project_id"]) for r in left] == [(True, "w203-moved-p")] * 2,
+            "regenerate after leaving a project re-judged the turn as global: "
+            f"{[(r['scope_known'], r['project_id']) for r in left]}")
     passed("T-W2-03-8 keyless regenerate replaces within the turn and inherits its whole identity")
     begin("T-W2-03-9")
 
