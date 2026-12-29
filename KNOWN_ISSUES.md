@@ -160,11 +160,12 @@ Status scans are O(N). Native Anthropic format is excluded, but relay capability
 
 - 「项目对话不进全局记忆」已在集成分支修复（未发布）；范围、验证与回退见 [UPGRADING](docs/UPGRADING.md)，机制见 [项目记忆的读写范围](docs/event-ledger-scope-and-reconciliation.md#project-memory-where-extraction-reads-and-writes-kiwi-proj-02)。
 - 不回填：升级前已经混进全局的项目内容不自动识别、不自动搬；升级前未提取的项目对话不补提取。
-- 关着「事件账本原子写入」时项目内自动提取不生效；全局提取会读到没有归属的新对话。已记下属于项目的对话在任何开关下都不进全局素材。
+- 关着「事件账本原子写入」时项目内自动提取不生效；新对话不记归属，全局提取分不出哪句是项目里说的，这段时间项目里说的话会被读进全局素材。已记下属于项目的对话在任何开关下都不进全局素材。
+- 提取失败后的重试读的仍是该范围最近 `2 × extract_interval` 行，失败那一批里最早的一轮会被挤出去；提取过程中抛异常（而不是返回失败）时不会重试。全局提取一直如此，项目内提取相同。
 - 项目记忆只增不减：项目内没有每日整理、清理与 Dream（候选票）。
 - 管理面板记忆页尚不能按项目筛选、不显示归属；仪表盘总数为全部归属之和。接口已支持 `scope` / `project_id`。
 - 删除项目不删除其记忆（候选票，与「项目是否继承全局记忆」开关同批）。
 - 日历日页按「对话现在属于哪里」读取聊天记录：一个对话被移出项目后，它在项目里的那段聊天会进入此后生成的全局日页。记忆提取不受影响（按每句话写入时的归属）。归日历归属专项票。
 - 提取节拍为进程内计数，重启归零；多进程部署下各进程各自计数（全局节拍一直如此）。
 
-- Project conversations no longer reach global memory (integration branch, unreleased). No backfill of earlier leaks or of unextracted project turns. Project extraction requires the ledger gate; with it off, global extraction also reads unattributed turns but never a turn recorded as a project's. Project memories only accumulate (no per-project digest, cleanup or Dream). The panel cannot filter memories by project yet; the dashboard total spans every scope. Deleting a project keeps its memories. Calendar day pages read chat history by a conversation's current project, so a conversation moved out of a project brings its earlier project messages into later global day pages; extraction is unaffected. Cadence counters are per process and reset on restart.
+- Project conversations no longer reach global memory (integration branch, unreleased). No backfill of earlier leaks or of unextracted project turns. Project extraction requires the ledger gate; with it off, new turns carry no scope, so global extraction also reads what is said inside a project during that period, but never a turn recorded as a project's. A retry after a failed extraction reads the same window, so the oldest turn of the failed batch drops out, and an extraction that raises is not retried (global extraction has always behaved this way). Project memories only accumulate (no per-project digest, cleanup or Dream). The panel cannot filter memories by project yet; the dashboard total spans every scope. Deleting a project keeps its memories. Calendar day pages read chat history by a conversation's current project, so a conversation moved out of a project brings its earlier project messages into later global day pages; extraction is unaffected. Cadence counters are per process and reset on restart.

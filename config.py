@@ -131,7 +131,8 @@ CONFIG_SCHEMA = {
     "sync_delete_privacy_capability_enabled": ("",       "true", "同步删除隐私能力",   "bool"),
     # KIWI-PROJ-02：项目内自动提取记忆。默认开——开=项目里的对话也整理记忆，存进本项目；
     #        关=项目里的对话不整理（回到 1.x 的行为）。它只管「项目里提不提」，
-    #        不管「项目内容进不进全局」——后者是硬规则，没有开关。
+    #        不管「项目内容进不进全局」——后者是硬规则，不归任何开关管；它的前提是事件账本
+    #        写入开着（关着时新对话不记归属，分不出来，见 docs/UPGRADING.md 的「限制」）。
     "project_memory_extract_enabled": ("",               "true", "项目内自动提取记忆", "bool"),
 }
 
