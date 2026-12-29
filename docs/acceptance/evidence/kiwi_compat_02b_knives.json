@@ -1,11 +1,11 @@
 {
   "ticket": "COMPAT-02-B",
   "base": "a1b01a4b50f27d27bd165a4b359b4497c97e303d",
-  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
+  "head": "153d0a29e6d5401536cc78900cc3040cfc50c131",
   "source_blobs": {
-    "main.py": "c8725ef2800929e3002478542299878e9784273b",
-    "database.py": "b6377ecd13a6de8be1489364dddfd1146a59db0b",
-    "config.py": "18c9d2a7f3137fc1f04c71554557d81f1807f47e",
+    "main.py": "e858a62fde00f2194855831ec4dcd51d5ec5a211",
+    "database.py": "72fee25cd2905ab7aba5ca406ec623ea1da003bb",
+    "config.py": "6d75053cf16f504c30791d01f836ce3aed6f6cc2",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "scripts/test_kiwi_compat_02b.py": "14d113ffdf9ac3f6b5398f35f82c42b05963c375",
@@ -305,7 +305,7 @@
       ],
       "anchors": [
         {
-          "line": 2443,
+          "line": 2444,
           "column": 20,
           "original": "not memory_bypass",
           "replacement": "not skip_prompt"
@@ -365,7 +365,7 @@
       ],
       "anchors": [
         {
-          "line": 2690,
+          "line": 2691,
           "column": 7,
           "original": "task_request",
           "replacement": "False"
@@ -396,7 +396,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 3007,
+          "line": 3008,
           "column": 34,
           "original": "False if task_request else detect_dream_trigger(assistant_msg)",
           "replacement": "detect_dream_trigger(assistant_msg)"
@@ -427,7 +427,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 3356,
+          "line": 3357,
           "column": 30,
           "original": "False if task_request else detect_dream_trigger(assistant_msg)",
           "replacement": "detect_dream_trigger(assistant_msg)"
@@ -463,7 +463,7 @@
       ],
       "anchors": [
         {
-          "line": 3861,
+          "line": 3862,
           "column": 11,
           "original": "False if task_request else detect_dream_trigger(''.join(full_response))",
           "replacement": "detect_dream_trigger(''.join(full_response))"
@@ -494,7 +494,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 3970,
+          "line": 3971,
           "column": 22,
           "original": "False if task_request else detect_dream_trigger(assistant_msg)",
           "replacement": "detect_dream_trigger(assistant_msg)"
@@ -582,7 +582,7 @@
           "replacement": "('event=task_request source=header increment=1') + \" value=\" + request.headers.get(\"X-Kiwi-Task\", \"\")"
         },
         {
-          "line": 2349,
+          "line": 2350,
           "column": 18,
           "original": "f'event=session_from_header source={header_identity[0]} increment=1'",
           "replacement": "(f'event=session_from_header source={header_identity[0]} increment=1') + \" value=\" + next((request.headers.get(h, \"\") for h in (\"X-Conversation-Id\", \"X-Session-ID\", \"X-OpenWebUI-Chat-Id\") if request.headers.get(h)), \"\")"
@@ -620,7 +620,7 @@
       ],
       "anchors": [
         {
-          "line": 2285,
+          "line": 2286,
           "column": 28,
           "original": "await get_config_bool('session_header_identity_enabled', fallback=True)",
           "replacement": "True"
@@ -723,7 +723,7 @@
       ],
       "anchors": [
         {
-          "line": 2443,
+          "line": 2444,
           "column": 20,
           "original": "not memory_bypass",
           "replacement": "not memory_bypass and _count_real_user_messages(messages) > 1"
@@ -758,7 +758,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2585,
+          "line": 2586,
           "column": 7,
           "original": "not task_request",
           "replacement": "True"
@@ -802,7 +802,7 @@
       ],
       "anchors": [
         {
-          "line": 2604,
+          "line": 2605,
           "column": 7,
           "original": "do_search_force and user_message and (not task_request)",
           "replacement": "do_search_force and user_message"
@@ -901,7 +901,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2347,
+          "line": 2348,
           "column": 26,
           "original": "'body' if conversation_id else 'header' if header_identity[0] is not None else 'generated'",
           "replacement": "\"header\" if header_identity[0] is not None else \"body\" if conversation_id else 'generated'"
@@ -1064,7 +1064,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2344,
+          "line": 2345,
           "column": 23,
           "original": "(True, None, 'global', None, 'scope_task_request')",
           "replacement": "(await resolve_scope_snapshot(session_id, client_gave_conv_id=client_gave_conv_id, project_id_present=project_id_present, payload_project_id=raw_project_id, identity_source=identity_source), (True, None, 'global', None, 'scope_task_request'))[1]"
@@ -1095,7 +1095,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2654,
+          "line": 2655,
           "column": 7,
           "original": "body.get('stream')",
           "replacement": "body.get(\"stream\") and not task_request"
@@ -1126,7 +1126,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 3867,
+          "line": 3868,
           "column": 61,
           "original": "out_limit",
           "replacement": "None if task_request else out_limit"
@@ -1169,7 +1169,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2349,
+          "line": 2350,
           "column": 18,
           "original": "f'event=session_from_header source={header_identity[0]} increment=1'",
           "replacement": "(f'event=session_from_header source={header_identity[0]} increment=1') + \" id=\" + str(session_id)"
@@ -1200,7 +1200,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2348,
+          "line": 2349,
           "column": 11,
           "original": "identity_source == 'header'",
           "replacement": "header_identity[0] is not None"
@@ -1231,7 +1231,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2443,
+          "line": 2444,
           "column": 20,
           "original": "not memory_bypass",
           "replacement": "not memory_bypass or bool(task_request and is_anthropic_fmt and body.get(\"stream\"))"
@@ -1307,7 +1307,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2668,
+          "line": 2669,
           "column": 71,
           "original": "session_id",
           "replacement": "header_identity[1] or session_id"
@@ -1348,7 +1348,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2349,
+          "line": 2350,
           "column": 18,
           "original": "f'event=session_from_header source={header_identity[0]} increment=1'",
           "replacement": "(f'event=session_from_header source={header_identity[0]} increment=1') + \" id=\" + str(session_id)[:20]"
@@ -1385,7 +1385,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2349,
+          "line": 2350,
           "column": 18,
           "original": "f'event=session_from_header source={header_identity[0]} increment=1'",
           "replacement": "(f'event=session_from_header source={header_identity[0]} increment=1') + (\"\" if header_identity[0] == \"cid\" else \" id=\" + str(session_id))"
@@ -1420,7 +1420,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2349,
+          "line": 2350,
           "column": 18,
           "original": "f'event=session_from_header source={header_identity[0]} increment=1'",
           "replacement": "(f'event=session_from_header source={header_identity[0]} increment=1') + (\" id=\" + str(header_identity[1]) if body.get(\"stream\") else \"\")"
@@ -1515,7 +1515,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2347,
+          "line": 2348,
           "column": 26,
           "original": "'body' if conversation_id else 'header' if header_identity[0] is not None else 'generated'",
           "replacement": "\"header\" if header_identity[0] in (\"sid\", \"owc\") else 'body' if conversation_id else 'header' if header_identity[0] is not None else 'generated'"
@@ -1546,7 +1546,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2344,
+          "line": 2345,
           "column": 23,
           "original": "(True, None, 'global', None, 'scope_task_request')",
           "replacement": "(await resolve_scope_snapshot(session_id, client_gave_conv_id=client_gave_conv_id, project_id_present=project_id_present, payload_project_id=raw_project_id, identity_source=identity_source) if body.get(\"stream\") else None, (True, None, 'global', None, 'scope_task_request'))[1]"
@@ -1610,7 +1610,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 3028,
+          "line": 3029,
           "column": 48,
           "original": "502",
           "replacement": "200 if task_request else 502"
@@ -1641,13 +1641,13 @@
       "A": [],
       "anchors": [
         {
-          "line": 3876,
+          "line": 3877,
           "column": 40,
           "original": "f'http_{response.status_code}'",
           "replacement": "\"task_failed\" if task_request else f'http_{response.status_code}'"
         },
         {
-          "line": 3917,
+          "line": 3918,
           "column": 40,
           "original": "f'http_{response.status_code}'",
           "replacement": "\"task_failed\" if task_request else f'http_{response.status_code}'"
@@ -1678,7 +1678,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 3028,
+          "line": 3029,
           "column": 61,
           "original": "stable_payload(f'http_{response.status_code}')",
           "replacement": "stable_payload(\"task_failed\") if task_request else stable_payload(f'http_{response.status_code}')"
@@ -1709,7 +1709,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2341,
+          "line": 2342,
           "column": 21,
           "original": "'task-' + uuid.uuid4().hex[:12]",
           "replacement": "conversation_id or ('task-' + uuid.uuid4().hex[:12])"
@@ -1740,7 +1740,7 @@
       "A": [],
       "anchors": [
         {
-          "line": 2659,
+          "line": 2660,
           "column": 78,
           "original": "skip_prompt",
           "replacement": "skip_prompt and not task_request"

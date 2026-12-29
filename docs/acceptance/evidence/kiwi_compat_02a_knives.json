@@ -1,8 +1,8 @@
 {
   "ticket": "COMPAT-02-A",
-  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
+  "head": "153d0a29e6d5401536cc78900cc3040cfc50c131",
   "source_blobs": {
-    "main.py": "c8725ef2800929e3002478542299878e9784273b",
+    "main.py": "e858a62fde00f2194855831ec4dcd51d5ec5a211",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "scripts/test_kiwi_out_01.py": "d90caa7b47894069f39ada85729117e0c25fe05a",
@@ -43,7 +43,7 @@
         "FAIL": 10,
         "ERROR": 0
       },
-      "restored_sha256": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-02",
@@ -68,7 +68,7 @@
         "FAIL": 10,
         "ERROR": 0
       },
-      "restored_sha256": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-03",
@@ -93,7 +93,7 @@
         "FAIL": 34,
         "ERROR": 0
       },
-      "restored_sha256": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-04",
@@ -140,7 +140,7 @@
         "FAIL": 11,
         "ERROR": 0
       },
-      "restored_sha256": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-06",
@@ -163,7 +163,7 @@
         "FAIL": 8,
         "ERROR": 0
       },
-      "restored_sha256": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     }
   ],
   "restored_returncode": 0,

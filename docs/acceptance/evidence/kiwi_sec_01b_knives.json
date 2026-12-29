@@ -1,8 +1,8 @@
 {
   "ticket": "KIWI-SEC-01b",
-  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
+  "head": "153d0a29e6d5401536cc78900cc3040cfc50c131",
   "source_blobs": {
-    "main.py": "c8725ef2800929e3002478542299878e9784273b",
+    "main.py": "e858a62fde00f2194855831ec4dcd51d5ec5a211",
     "mcp_server.py": "35f2b7d16957709f7914d8b5fad6478817c32897",
     "mcp_access.py": "f46ea678b8c2d74f6a40968b49908610bc326166",
     "scripts/test_kiwi_sec_01b.py": "94ee2e14bef112beb5a55bdda3774b3838e8de3c",
@@ -91,7 +91,7 @@
       "reason": [
         "'Calendar & Dream' != 'Memory Garden'",
         "'Memory Garden' != 'Calendar & Dream'",
-        "Lists differ: [('Calendar & Dream', {'get_user_profile', '[295 chars]y'})] != [('Memory Garden', {'trigger_digest', 'searc[295 chars]e'})]"
+        "Lists differ: [('Calendar & Dream', {'get_dream_status', '[295 chars]y'})] != [('Memory Garden', {'lock_memory', 'trigger_[295 chars]e'})]"
       ],
       "exit_code": 1
     },
