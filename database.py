@@ -2708,7 +2708,7 @@ async def touch_permanent_memories(memory_ids: list):
         return 0
 
 
-async def search_memories(query: str, limit: int = 10, track_recall: bool = True, project_id: str = None, return_embedding: bool = False):
+async def search_memories(query: str, limit: int = 10, track_recall: bool = True, project_id: str = None, return_embedding: bool = False, project_only: bool = False):
     """
     搜索相关记忆 —— RRF 混合检索（v5.7）
 
@@ -2722,6 +2722,9 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     参数：
         track_recall: 是否记录召回追踪数据。聊天注入时=True，去重对比时=False
         project_id: 项目ID。提供时搜索全局记忆+该项目记忆；不提供时只搜全局记忆
+        project_only: 与 project_id 同用时只搜该项目的记忆，不带全局（KIWI-PROJ-02）。筛选在 SQL 里做：
+                      先取「全局+项目」的前 N 条再筛，全局命中多时项目的会被挤出去，
+                      召回追踪也会记到没有返回的记忆上
         return_embedding: True 时返回 (results, query_embedding) 元组，
                           调用方可复用 embedding 避免重复计算（如工具抽屉路由）
 
@@ -2741,11 +2744,11 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     if query_embedding is None:
         # embedding 失败，只用关键词搜索
         print("⚠️  向量搜索不可用 → 仅关键词搜索")
-        results = await _keyword_search(query, limit, heat_params, project_id=project_id)
+        results = await _keyword_search(query, limit, heat_params, project_id=project_id, project_only=project_only)
     else:
         # 第二步：并行执行两路搜索
-        vec_task = _vector_search(query_embedding, expanded_limit, heat_params, project_id=project_id)
-        kw_task = _keyword_search(query, expanded_limit, heat_params, project_id=project_id)
+        vec_task = _vector_search(query_embedding, expanded_limit, heat_params, project_id=project_id, project_only=project_only)
+        kw_task = _keyword_search(query, expanded_limit, heat_params, project_id=project_id, project_only=project_only)
         vec_results, kw_results = await asyncio.gather(vec_task, kw_task)
         
         # 第三步：RRF 合并
@@ -2785,10 +2788,11 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     return results
 
 
-async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_params: dict, project_id: str = None) -> list:
+async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_params: dict, project_id: str = None, project_only: bool = False) -> list:
     """
     纯向量语义搜索 —— 不做召回追踪，仅返回评分结果。
     project_id: 提供时搜全局(NULL)+该项目；不提供时只搜全局(NULL)
+    project_only: 与 project_id 同用时只搜该项目（KIWI-PROJ-02）
     """
     if not isinstance(query_embedding, EmbeddingResult):
         return []
@@ -2798,6 +2802,8 @@ async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_para
         # 构建项目过滤条件
         if project_id:
             project_filter = "AND (m.project_id IS NULL OR m.project_id = $1) AND m.embedding_profile = $2"
+            if project_only:
+                project_filter = "AND m.project_id = $1 AND m.embedding_profile = $2"
             rows = await conn.fetch(
                 f"""SELECT m.id, m.content, m.importance, m.created_at, m.embedding, m.embedding_profile, m.embedding_dim, m.embedding_source_hash,
                           COALESCE(m.title, '') as title, COALESCE(m.memory_type, 'fragment') as memory_type,
@@ -3206,7 +3212,7 @@ def extract_search_keywords(query: str) -> List[str]:
     return list(keywords)
 
 
-async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None, project_id: str = None):
+async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None, project_id: str = None, project_only: bool = False):
     """
     关键词搜索（v5.7：升级为 RRF 混合检索的一路）
     
@@ -3248,6 +3254,8 @@ async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None,
         if project_id:
             proj_idx = len(keywords) + 1
             project_clause = f"AND (m.project_id IS NULL OR m.project_id = ${proj_idx})"
+            if project_only:  # KIWI-PROJ-02：只搜该项目，不带全局
+                project_clause = f"AND m.project_id = ${proj_idx}"
             params.append(project_id)
             limit_idx = proj_idx + 1
         else:

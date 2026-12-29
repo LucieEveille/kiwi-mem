@@ -4012,6 +4012,7 @@ async def debug_memories(
 
     按归属看（KIWI-PROJ-02，两个参数都可省）：
       - 都不带 / scope=all → 原有行为（列表是全部归属，搜索只搜全局）
+      - 参数给了但为空（scope= / project_id=）→ 400，不当作没给
       - scope=global       → 只看全局记忆
       - project_id=<ID>    → 只看该项目的记忆
     每条都带 project_id（全局为 null），调用方据此知道一条记忆放在哪。
@@ -4019,7 +4020,10 @@ async def debug_memories(
     if not await get_memory_enabled():
         return {"error": "记忆系统未启用（设置 MEMORY_ENABLED=true 开启）"}
 
-    if scope not in (None, "", "all", "global") or (scope == "global" and project_id):
+    # 参数给了却是空值（`scope=`、`project_id=`）一律拒绝，不当作「没给」：调用方手里的项目 ID
+    # 是空的时候，不该悄悄退回成「列出全部归属」。
+    if (scope not in (None, "all", "global") or project_id == ""
+            or (scope == "global" and project_id)):
         return stable_error("invalid_request")
     only_global = scope == "global"
     only_project = project_id or None
@@ -4032,10 +4036,10 @@ async def debug_memories(
         if q:
             # 搜索路径：search_memories 已经返回 is_permanent / heat
             if only_project:
-                # 项目内搜索的可见范围是「全局 + 本项目」，这里只留下本项目的那部分
-                memories = [m for m in await search_memories(
-                    q, limit=200, track_recall=track_recall, project_id=only_project)
-                    if m.get("project_id") == only_project]
+                # 只搜本项目：范围筛在查询里做（project_only），取多少条、给谁记召回都只落在本项目上
+                memories = await search_memories(
+                    q, limit=limit + offset, track_recall=track_recall,
+                    project_id=only_project, project_only=True)
             else:
                 memories = await search_memories(q, limit=limit + offset, track_recall=track_recall)
             if category_id is not None:
