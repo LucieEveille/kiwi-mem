@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KIWI-PROJ-02: fifty-seven AST mutations with an explicit must-fail set M and a tagged allowed set A.
+"""KIWI-PROJ-02: seventy-eight AST mutations with an explicit must-fail set M and a tagged allowed set A.
 
 Every knife removes one piece of the ticket (a scope filter, a validation, a
 counter, a column) from a git-archive copy of HEAD and re-runs
@@ -31,6 +31,7 @@ GUARD = 'scripts/test_kiwi_proj_02.py'
 GROUPS = {f'T-{i:02d}' for i in range(18)}
 TAG_DICTIONARY = {'global-material', 'project-extract', 'project-material', 'project-save', 'cadence',
                   'manual', 'gate-off', 'rollback', 'listing', 'mcp-recent', 'mcp-search', 'project-search',
+                  'vector-scope', 'narrow-search',
                   'digest', 'backup',
                   'contrast', 'reader', 'static', 'http', 'control'}
 MUTATED = ('main.py', 'database.py', 'daily_digest.py', 'mcp_server.py', 'config.py',
@@ -56,6 +57,21 @@ PROJECT_SEARCH_KEYWORD = ids('T-17', ['crowded'], ['project_hits_survive_many_gl
                                                     'paging_walks_the_projects_hits'])
 PROJECT_SEARCH_VECTOR = ids('T-17', ['vector'], ['project_hits_survive_many_closer_global_hits',
                                                  'project_hits_survive_when_keywords_match_too'])
+VECTORS_ON = 'T-17/vectors-on/'
+NARROW_KINDS = ('category', 'importance')
+
+
+def narrow_ids(path, routes, scopes=('project', 'global'), kinds=NARROW_KINDS, recall=False):
+    found = [f'T-17/{path}/{route}{scope}_{kind}_hits_survive_the_rest'
+             for route in routes for scope in scopes for kind in kinds]
+    if recall:
+        found += [f'T-17/{path}/{scope}_{kind}_recall_is_the_returned_rows' for scope in scopes for kind in kinds]
+    return found
+
+
+NARROW_KEYWORD = narrow_ids('narrow', [''], recall=True)
+NARROW_VECTOR = narrow_ids('narrow-vectors', ['vector_route_'])
+NARROW_BOTH = narrow_ids('narrow-vectors', ['both_routes_'])
 
 # Assertion IDs are fixed here; tags only ever widen the allowed set.
 CASES = {
@@ -131,7 +147,7 @@ CASES = {
                ['listing', 'mcp-recent', 'mcp-search']),
     '24': spec('main.py', 'debug_memories', 'only_project Assign; project_id ignored',
                ['T-10/project_id/that_project_rows_and_count', 'T-10/project_id/other_project',
-                'T-10/search/project_search_is_that_project'], ['listing', 'project-search']),
+                'T-10/search/project_search_is_that_project'], ['listing', 'project-search', 'narrow-search']),
     '25': spec('main.py', 'debug_memories', 'validation If test; conflicting or unknown scope accepted',
                ids('T-10', ['conflict'], ['global_scope_with_project_id_rejected', 'unknown_scope_rejected']), ['listing']),
     '26': spec('main.py', 'debug_memories', 'count_scope Assign; total counts every scope',
@@ -205,18 +221,20 @@ CASES = {
                                             'worded_query_total_is_global']), ['mcp-search']),
     '48': spec('main.py', 'debug_memories', 'search_memories Call project_only keyword removed',
                ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD + PROJECT_SEARCH_VECTOR,
-               ['project-search', 'listing']),
+               ['project-search', 'listing', 'narrow-search']),
     '49': spec('database.py', '_keyword_search', 'project_only If test; keyword route keeps global rows',
                ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD
-               + ['T-17/vector/project_hits_survive_when_keywords_match_too'], ['project-search', 'listing']),
+               + ['T-17/vector/project_hits_survive_when_keywords_match_too'],
+               ['project-search', 'listing', 'narrow-search']),
     '50': spec('database.py', '_vector_search', 'project_only If test; vector route keeps global rows',
-               PROJECT_SEARCH_VECTOR, ['project-search']),
+               PROJECT_SEARCH_VECTOR, ['project-search', 'narrow-search']),
     '51': spec('database.py', 'search_memories', 'awaited _keyword_search Call project_only keyword removed',
-               ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD, ['project-search', 'listing']),
+               ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD,
+               ['project-search', 'listing', 'narrow-search']),
     '52': spec('database.py', 'search_memories', '_vector_search Call project_only keyword removed',
-               PROJECT_SEARCH_VECTOR, ['project-search']),
+               PROJECT_SEARCH_VECTOR, ['project-search', 'narrow-search']),
     '53': spec('database.py', 'search_memories', 'gathered _keyword_search Call project_only keyword removed',
-               ['T-17/vector/project_hits_survive_when_keywords_match_too'], ['project-search']),
+               ['T-17/vector/project_hits_survive_when_keywords_match_too'], ['project-search', 'narrow-search']),
     '54': spec('main.py', 'debug_memories', 'project_id == "" Compare; a blank project_id is read as absent',
                ids('T-17', ['blank-parameter'], ['blank_project_id_rejected', 'blank_project_id_with_query_rejected']),
                ['listing']),
@@ -227,7 +245,61 @@ CASES = {
     '57': spec('main.py', 'debug_memories', 'project search Await; capped global-plus-project fetch filtered afterwards',
                PROJECT_SEARCH_KEYWORD + PROJECT_SEARCH_VECTOR
                + ids('T-17', ['crowded'], ['recall_recorded_only_on_returned_rows',
-                                           'one_row_page_records_recall_on_that_row_only']), ['project-search']),
+                                           'one_row_page_records_recall_on_that_row_only'])
+               + narrow_ids('narrow', [''], scopes=['project'], recall=True)
+               + narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], scopes=['project']),
+               ['project-search']),
+    # ---- search with vectors on: every route keeps its scope, its page and its recall ----
+    '58': spec('database.py', '_vector_search', 'global SELECT loses its scope filter; the vector route returns every scope',
+               [VECTORS_ON + 'tool_search_stays_global', VECTORS_ON + 'listing_search_stays_global']
+               + narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], scopes=['global']), ['vector-scope']),
+    '59': spec('database.py', 'search_memories', '_rrf_merge final_limit; the merged route returns the whole candidate pool',
+               [VECTORS_ON + 'merged_page_is_one_row_and_recall_is_that_row'], ['project-search']),
+    '60': spec('database.py', 'search_memories', 'vec_results Subscript; the vector-only branch returns the whole pool',
+               [VECTORS_ON + 'vector_only_page_is_one_row_and_recall_is_that_row'], ['project-search']),
+    '61': spec('database.py', 'search_memories', 'kw_results Subscript; the keyword-only branch returns the whole pool',
+               [VECTORS_ON + 'keyword_only_page_is_one_row_and_recall_is_that_row'], ['project-search']),
+    '62': spec('main.py', 'debug_memories', 'only_project Assign; the project id is trimmed before it is used',
+               [VECTORS_ON + 'padded_project_id_is_another_project'], ['project-search', 'listing']),
+    '63': spec('database.py', 'search_memories', 'gathered _keyword_search query; a project search with vectors skips keywords',
+               [VECTORS_ON + 'project_search_finds_the_row_without_a_vector',
+                VECTORS_ON + 'keyword_only_page_is_one_row_and_recall_is_that_row'], ['project-search']),
+    # ---- category and minimum importance narrow the search in SQL ------------------------
+    '64': spec('main.py', 'debug_memories', 'narrow Dict category_id value; the handler stops passing the category',
+               narrow_ids('narrow', [''], kinds=['category'])
+               + narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], kinds=['category']), ['narrow-search']),
+    '65': spec('main.py', 'debug_memories', 'narrow Dict min_importance value; the handler stops passing the importance',
+               narrow_ids('narrow', [''], kinds=['importance'])
+               + narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], kinds=['importance']), ['narrow-search']),
+    '66': spec('database.py', 'search_memories', 'awaited _keyword_search Call loses **narrow',
+               narrow_ids('narrow', ['']), ['narrow-search']),
+    '67': spec('database.py', 'search_memories', '_vector_search Call loses **narrow', NARROW_VECTOR + NARROW_BOTH,
+               ['narrow-search']),
+    '68': spec('database.py', 'search_memories', 'gathered _keyword_search Call loses **narrow', NARROW_BOTH,
+               ['narrow-search']),
+    '69': spec('database.py', '_keyword_search', 'category_id If test; the keyword route ignores the category',
+               narrow_ids('narrow', [''], kinds=['category'])
+               + narrow_ids('narrow-vectors', ['both_routes_'], kinds=['category']), ['narrow-search']),
+    '70': spec('database.py', '_keyword_search', 'min_importance If test; the keyword route ignores the importance',
+               narrow_ids('narrow', [''], kinds=['importance'])
+               + narrow_ids('narrow-vectors', ['both_routes_'], kinds=['importance']), ['narrow-search']),
+    '71': spec('database.py', '_vector_search', 'category_id If test; the vector route ignores the category',
+               narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], kinds=['category']), ['narrow-search']),
+    '72': spec('database.py', '_vector_search', 'min_importance If test; the vector route ignores the importance',
+               narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], kinds=['importance']), ['narrow-search']),
+    '73': spec('database.py', '_vector_search', 'project SELECT loses {narrow_sql}',
+               narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], scopes=['project']), ['narrow-search']),
+    '74': spec('database.py', '_vector_search', 'global SELECT loses {narrow_sql}',
+               narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], scopes=['global']), ['narrow-search']),
+    '75': spec('database.py', '_keyword_search', 'SELECT loses {narrow_clause}', NARROW_KEYWORD + NARROW_BOTH,
+               ['narrow-search']),
+    '76': spec('database.py', 'search_memories', 'project_only-without-project If test; falls back to a global search',
+               ['T-17/direct/project_only_without_a_project_is_refused'], ['project-search']),
+    '77': spec('main.py', 'debug_memories', 'global search Await; category and importance filtered after the page is cut',
+               narrow_ids('narrow', [''], scopes=['global'], recall=True)
+               + narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], scopes=['global']), ['narrow-search']),
+    '78': spec('database.py', '_vector_search', 'project_filter literal; a search that is not project-only loses the global rows',
+               [VECTORS_ON + 'search_without_project_only_is_global_plus_project'], ['vector-scope']),
 }
 
 
@@ -567,6 +639,78 @@ def mutate(number, source):
                    and any(k.arg == 'project_only' for k in n.value.keywords))
         edits.append((node, '[m for m in await search_memories(q, limit=200, track_recall=track_recall, '
                             'project_id=only_project) if m.get("project_id") == only_project]'))
+    elif number in ('58', '73', '74'):
+        node = one(n for n in nodes if isinstance(n, ast.JoinedStr)
+                   and any(isinstance(v, ast.FormattedValue) and text(v.value) == 'narrow_sql' for v in n.values)
+                   and any(isinstance(v, ast.FormattedValue) and text(v.value) == 'project_filter'
+                           for v in n.values) == (number == '73'))
+        changed = ast.parse(text(node), mode='eval').body
+        if number == '58':
+            part = one(v for v in changed.values if isinstance(v, ast.Constant) and 'AND m.project_id IS NULL' in v.value)
+            if part.value.count('AND m.project_id IS NULL AND m.embedding_profile') != 1:
+                raise AnchorLost('global scope filter not found once')
+            part.value = part.value.replace('AND m.project_id IS NULL AND m.embedding_profile', 'AND m.embedding_profile')
+        else:
+            changed.values = [v for v in changed.values
+                              if not (isinstance(v, ast.FormattedValue) and text(v.value) == 'narrow_sql')]
+        edits.append((node, text(changed)))
+    elif number in ('59', '60', '61', '63') and not any(isinstance(n, ast.Name) and n.id == 'narrow' for n in nodes):
+        # These lines predate the ticket; the knives are about the search contract this ticket writes down.
+        raise AnchorLost('narrow is not in scope')
+    elif number == '59':
+        edits.append((keyword(one(calls(nodes, '_rrf_merge')), 'final_limit').value, 'expanded_limit'))
+    elif number in ('60', '61'):
+        pool = 'vec_results' if number == '60' else 'kw_results'
+        node = one(n for n in nodes if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name)
+                   and n.value.id == pool and text(n.slice) == ':limit')
+        edits.append((node, pool))
+    elif number == '62':
+        edits.append((assign_to(nodes, 'only_project').value, "(project_id or '').strip() or None"))
+    elif number == '63':
+        awaited = {id(n.value) for n in nodes if isinstance(n, ast.Await)}
+        call = one(c for c in calls(nodes, '_keyword_search') if id(c) not in awaited)
+        if text(call.args[0]) != 'query':
+            raise AnchorLost('first argument is not the query')
+        edits.append((call.args[0], "('' if project_only else query)"))
+    elif number in ('64', '65'):
+        key = 'category_id' if number == '64' else 'min_importance'
+        node = one(n for n in nodes if isinstance(n, ast.Dict)
+                   and [k.value for k in n.keys if isinstance(k, ast.Constant)] == ['category_id', 'min_importance'])
+        edits.append((node.values[[k.value for k in node.keys].index(key)], 'None'))
+    elif number in ('66', '68'):
+        awaited = {id(n.value) for n in nodes if isinstance(n, ast.Await)}
+        call = one(c for c in calls(nodes, '_keyword_search') if (id(c) in awaited) == (number == '66'))
+        edits.append((call, without_keyword(call, None)))
+    elif number == '67':
+        call = one(calls(nodes, '_vector_search'))
+        edits.append((call, without_keyword(call, None)))
+    elif number in ('69', '70', '71', '72'):
+        name = 'category_id' if number in ('69', '71') else 'min_importance'
+        branch = one(n for n in nodes if isinstance(n, ast.If) and text(n.test) == f'{name} is not None')
+        edits.append((branch.test, 'False'))
+    elif number == '75':
+        node = one(n for n in nodes if isinstance(n, ast.JoinedStr)
+                   and any(isinstance(v, ast.FormattedValue) and text(v.value) == 'narrow_clause' for v in n.values))
+        changed = ast.parse(text(node), mode='eval').body
+        changed.values = [v for v in changed.values
+                          if not (isinstance(v, ast.FormattedValue) and text(v.value) == 'narrow_clause')]
+        edits.append((node, text(changed)))
+    elif number == '76':
+        branch = one(n for n in nodes if isinstance(n, ast.If) and text(n.test) == 'project_only and (not project_id)')
+        edits.append((branch.test, 'False'))
+    elif number == '78':
+        if not any(isinstance(n, ast.Name) and n.id == 'narrow_sql' for n in nodes):
+            raise AnchorLost('narrow_sql is not in scope')
+        edits.append(literal_edit(literal_with(nodes, 'm.project_id IS NULL OR m.project_id = $1'),
+                                  '(m.project_id IS NULL OR m.project_id = $1)', 'm.project_id = $1'))
+    elif number == '77':
+        node = one(n for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
+                   and name_of(n.value) == 'search_memories'
+                   and not any(k.arg == 'project_only' for k in n.value.keywords)
+                   and any(k.arg is None for k in n.value.keywords))
+        edits.append((node, '[m for m in await search_memories(q, limit=limit + offset, track_recall=track_recall) '
+                            'if (category_id is None or m.get("category_id") == category_id) '
+                            'and (min_importance is None or m.get("importance", 0) >= min_importance)]'))
     else:
         raise ValueError('no mutation for ' + number)
     for node, expression in sorted(edits, key=lambda e: (e[0].lineno, e[0].col_offset), reverse=True):

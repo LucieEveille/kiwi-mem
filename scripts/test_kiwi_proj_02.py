@@ -23,6 +23,9 @@ Contract under test:
 * The same holds for every other path that could carry a project fragment into
   the global pool: the manual digest, the calendar day page, backup restore,
   the public recent-memory listing and the comparison pool of global extraction.
+* Search keeps the same scopes with and without vectors: the public search tool
+  is global, a project search is that project's, and scope, category and minimum
+  importance all narrow the query itself, never a page that was already cut.
 """
 import argparse
 import ast
@@ -70,6 +73,8 @@ TAG_DICTIONARY = (
     'mcp-recent',        # public MCP get_recent
     'mcp-search',        # the public MCP search tool asks for the global scope
     'project-search',    # a search inside one project filters in SQL, not after a capped fetch
+    'vector-scope',      # with vectors on, every search still keeps its scope
+    'narrow-search',     # category and minimum importance narrow the search in SQL as well
     'digest',            # manual daily digest and calendar day page
     'backup',            # /sync/export and /sync/import-backup
     'contrast',          # existing-memory comparison pool given to the model
@@ -1051,6 +1056,131 @@ async def t17_search_scope():
         equal('T-17', 'vector', 'project_hits_survive_when_keywords_match_too',
               sorted(names.get(m['id'], 'global') for m in both) if isinstance(both, list) else both,
               ['va1', 'va2'], 'FAIL', tags=['project-search'])
+
+    import embedding_versioning as ev
+    probe = ev.EmbeddingResult(vector=[1.0, 0.0], model_id='pj2-model', profile='pj2-profile', dim=2, provider_id=None)
+    aside = ev.EmbeddingResult(vector=[0.0, 1.0], model_id='pj2-model', profile='pj2-profile', dim=2, provider_id=None)
+
+    async def embedded(text, *_, **__):
+        return aside if 'kwonly' in text else probe
+
+    async def give_vectors(vector_of):
+        for row in await sql("SELECT id, COALESCE(title, '') AS title, content, project_id FROM memories"):
+            vector = vector_of(row)
+            if vector:
+                await sql('UPDATE memories SET embedding = $1, embedding_profile = $2, embedding_model = $3, '
+                          'embedding_dim = 2, embedding_source_hash = $4 WHERE id = $5', vector, probe.profile,
+                          probe.model_id,
+                          ev.embedding_source_hash(ev.build_memory_embedding_text(row['title'], row['content'])),
+                          row['id'])
+
+    async def recalled_ids():
+        return sorted(r['id'] for r in await sql('SELECT id FROM memories WHERE COALESCE(access_count, 0) > 0'))
+
+    async def forget_recall():
+        await sql("UPDATE memories SET access_count = 0, access_query_hashes = '[]'::jsonb, last_accessed = NULL")
+
+    # Vectors on, every scope has hits, the project has more hits than a page and one row without a vector.
+    async with world(interval=9):
+        await project('pj2-a'); await project('pj2-b')
+        ids = {name: await dbtest._seed_memory(f'PJ2 mixed {name} papaya', title=name, project_id=pid)
+               for name, pid in (('g1', None), ('g2', None), ('a1', 'pj2-a'), ('a2', 'pj2-a'), ('a3', 'pj2-a'),
+                                 ('b1', 'pj2-b'))}
+        await give_vectors(lambda row: None if row['title'] == 'a3' else '[1.0, 0.0]')
+        names = {v: k for k, v in ids.items()}
+
+        def shown(text):
+            return sorted(n for n in ids if f'PJ2 mixed {n} papaya' in text)
+
+        def named(rows):
+            return sorted(names.get(m['id'], '?') for m in rows) if isinstance(rows, list) else rows
+
+        async def page(query):
+            await forget_recall()
+            rows = await listed(q=query, project_id='pj2-a', limit=1, track_recall='true')
+            return (len(rows), named(rows)[0][:1], await recalled_ids() == sorted(m['id'] for m in rows)) \
+                if isinstance(rows, list) and rows else rows
+
+        with patch.object(database, 'get_embedding', embedded), patch.object(httpx, 'AsyncClient', gateway):
+            tool = [shown(await mcp_server.search_memory(query=q, limit=20)) for q in ('papaya', 'qqzzxx')]
+            plain = [named(await listed(q='qqzzxx', limit=20, **kw)) for kw in ({}, {'scope': 'global'})]
+            mine = named(await listed(q='papaya', project_id='pj2-a', limit=20))
+            padded = [await listed(project_id=' pj2-a ', **kw) for kw in ({'q': 'papaya'}, {})]
+            pages = {q: await page(q) for q in ('papaya', 'qqzzxx', 'papaya kwonly')}
+            inject = [named(await database.search_memories(q, limit=50, track_recall=False, project_id='pj2-a'))
+                      for q in ('papaya', 'qqzzxx')]
+        equal('T-17', 'vectors-on', 'tool_search_stays_global', tool, [['g1', 'g2'], ['g1', 'g2']],
+              tags=['vector-scope'])
+        equal('T-17', 'vectors-on', 'listing_search_stays_global', plain, [['g1', 'g2'], ['g1', 'g2']],
+              tags=['vector-scope'])
+        equal('T-17', 'vectors-on', 'project_search_finds_the_row_without_a_vector', mine, ['a1', 'a2', 'a3'],
+              'FAIL', tags=['project-search'])
+        equal('T-17', 'vectors-on', 'padded_project_id_is_another_project', padded, [[], []],
+              'FAIL', tags=['project-search', 'listing'])
+        for query, route in (('papaya', 'merged'), ('qqzzxx', 'vector_only'), ('papaya kwonly', 'keyword_only')):
+            equal('T-17', 'vectors-on', f'{route}_page_is_one_row_and_recall_is_that_row', pages[query],
+                  (1, 'a', True), 'FAIL', tags=['project-search'])
+        equal('T-17', 'vectors-on', 'search_without_project_only_is_global_plus_project', inject,
+              [['a1', 'a2', 'a3', 'g1', 'g2'], ['a1', 'a2', 'g1', 'g2']], tags=['vector-scope'])
+
+    async def crowd(word, scope, *, vector=False):
+        """Forty rows of another category and a lower importance that rank above the two that are asked for."""
+        await sql("INSERT INTO memories (content, title, importance, is_permanent, source, project_id, memory_type, "
+                  "category_id, created_at) SELECT 'PJ2 narrow filler ' || g || ' ' || $1, $1, 7, false, "
+                  "'safety_test', $2, 'fragment', $3, NOW() FROM generate_series(1, 40) g", word, scope, other)
+        old = datetime.now(timezone.utc) - timedelta(days=400)
+        found = {}
+        for n in (1, 2):
+            name = f"{'p' if scope else 'g'}{n}"
+            found[name] = await dbtest._seed_memory(f'PJ2 narrow {name} {word}', project_id=scope, created_at=old)
+            await sql('UPDATE memories SET category_id = $1, importance = 8 WHERE id = $2', wanted, found[name])
+        return found
+
+    async def narrowed(word, **params):
+        await forget_recall()
+        rows = await listed(q=word, limit=5, track_recall='true', **params)
+        if not isinstance(rows, list):
+            return rows, None
+        return sorted(names.get(m['id'], 'other') for m in rows), await recalled_ids() == sorted(m['id'] for m in rows)
+
+    for vectors in (False, True):
+        path = 'narrow-vectors' if vectors else 'narrow'
+        async with world(interval=9):
+            await project('pj2-a')
+            await sql("DELETE FROM memory_categories WHERE name LIKE 'pj2-%'")
+            wanted, other = [r['id'] for r in await sql(
+                "INSERT INTO memory_categories (name) VALUES ('pj2-wanted'), ('pj2-other') RETURNING id")]
+            ids = {**await crowd('kumquat', 'pj2-a'), **await crowd('kumquat', None)}
+            names = {v: k for k, v in ids.items()}
+            if vectors:
+                await give_vectors(lambda row: '[0.6, 0.8]' if row['id'] in names else '[1.0, 0.0]')
+            got = {}
+            with patch.object(database, 'get_embedding', embedded if vectors else dbtest._none_embedding):
+                for word in (('qqzzxx', 'kumquat') if vectors else ('kumquat',)):
+                    for scope, params in (('project', {'project_id': 'pj2-a'}), ('global', {})):
+                        for kind, narrow in (('category', {'category_id': wanted}), ('importance', {'min_importance': 8})):
+                            got[word, scope, kind] = await narrowed(word, **params, **narrow)
+            await sql("DELETE FROM memory_categories WHERE name LIKE 'pj2-%'")
+            for (word, scope, kind), (rows, recall) in got.items():
+                route = {'qqzzxx': 'vector_route_', 'kumquat': 'both_routes_' if vectors else ''}[word]
+                equal('T-17', path, f'{route}{scope}_{kind}_hits_survive_the_rest', rows,
+                      ['p1', 'p2'] if scope == 'project' else ['g1', 'g2'], 'FAIL', tags=['narrow-search'])
+                if not vectors:
+                    equal('T-17', path, f'{scope}_{kind}_recall_is_the_returned_rows', recall, True,
+                          'FAIL', tags=['narrow-search'])
+
+    # Asking for "this project only" without naming a project is refused; it never falls back to global.
+    async with world(interval=9):
+        await dbtest._seed_memory('PJ2 direct g1 papaya', title='g1')
+        outcomes = []
+        for blank in (None, ''):
+            try:
+                rows = await database.search_memories('papaya', track_recall=False, project_id=blank, project_only=True)
+                outcomes.append(sorted(m['title'] for m in rows))
+            except Exception as exc:
+                outcomes.append(type(exc).__name__)
+        equal('T-17', 'direct', 'project_only_without_a_project_is_refused', outcomes, ['ValueError', 'ValueError'],
+              'FAIL', tags=['project-search'])
 
 
 async def cases():
