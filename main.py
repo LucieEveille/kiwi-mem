@@ -4035,17 +4035,15 @@ async def debug_memories(
     try:
         if q:
             # 搜索路径：search_memories 已经返回 is_permanent / heat
+            # 分类、最低重要度和范围一样筛在查询里：取完前 N 条再筛会漏结果，也会给没返回的记召回
+            narrow = {"category_id": category_id, "min_importance": min_importance}
             if only_project:
                 # 只搜本项目：范围筛在查询里做（project_only），取多少条、给谁记召回都只落在本项目上
                 memories = await search_memories(
                     q, limit=limit + offset, track_recall=track_recall,
-                    project_id=only_project, project_only=True)
+                    project_id=only_project, project_only=True, **narrow)
             else:
-                memories = await search_memories(q, limit=limit + offset, track_recall=track_recall)
-            if category_id is not None:
-                memories = [m for m in memories if m.get("category_id") == category_id]
-            if min_importance is not None:
-                memories = [m for m in memories if m.get("importance", 0) >= min_importance]
+                memories = await search_memories(q, limit=limit + offset, track_recall=track_recall, **narrow)
             memories = memories[offset:offset + limit]
         else:
             # 非搜索路径：get_recent_memories 不算 heat, 这里在端点层补上

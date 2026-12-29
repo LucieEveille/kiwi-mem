@@ -2708,7 +2708,8 @@ async def touch_permanent_memories(memory_ids: list):
         return 0
 
 
-async def search_memories(query: str, limit: int = 10, track_recall: bool = True, project_id: str = None, return_embedding: bool = False, project_only: bool = False):
+async def search_memories(query: str, limit: int = 10, track_recall: bool = True, project_id: str = None, return_embedding: bool = False, project_only: bool = False,
+                          category_id: int = None, min_importance: int = None):
     """
     搜索相关记忆 —— RRF 混合检索（v5.7）
 
@@ -2724,12 +2725,18 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
         project_id: 项目ID。提供时搜索全局记忆+该项目记忆；不提供时只搜全局记忆
         project_only: 与 project_id 同用时只搜该项目的记忆，不带全局（KIWI-PROJ-02）。筛选在 SQL 里做：
                       先取「全局+项目」的前 N 条再筛，全局命中多时项目的会被挤出去，
-                      召回追踪也会记到没有返回的记忆上
+                      召回追踪也会记到没有返回的记忆上。没给 project_id 却要求 project_only 时报错，
+                      不退回去搜全局
+        category_id / min_importance: 只要这个分类 / 不低于这个重要度的记忆。同样筛在 SQL 里，理由相同
         return_embedding: True 时返回 (results, query_embedding) 元组，
                           调用方可复用 embedding 避免重复计算（如工具抽屉路由）
 
     降级：如果 embedding 生成失败，只用关键词搜索
     """
+    if project_only and not project_id:
+        raise ValueError("project_only needs a project_id")
+    narrow = {"category_id": category_id, "min_importance": min_importance}
+
     # 候选池扩大到 3 倍，给 RRF 合并留充足的候选
     expanded_limit = limit * 3
     
@@ -2744,11 +2751,11 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     if query_embedding is None:
         # embedding 失败，只用关键词搜索
         print("⚠️  向量搜索不可用 → 仅关键词搜索")
-        results = await _keyword_search(query, limit, heat_params, project_id=project_id, project_only=project_only)
+        results = await _keyword_search(query, limit, heat_params, project_id=project_id, project_only=project_only, **narrow)
     else:
         # 第二步：并行执行两路搜索
-        vec_task = _vector_search(query_embedding, expanded_limit, heat_params, project_id=project_id, project_only=project_only)
-        kw_task = _keyword_search(query, expanded_limit, heat_params, project_id=project_id, project_only=project_only)
+        vec_task = _vector_search(query_embedding, expanded_limit, heat_params, project_id=project_id, project_only=project_only, **narrow)
+        kw_task = _keyword_search(query, expanded_limit, heat_params, project_id=project_id, project_only=project_only, **narrow)
         vec_results, kw_results = await asyncio.gather(vec_task, kw_task)
         
         # 第三步：RRF 合并
@@ -2788,17 +2795,28 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     return results
 
 
-async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_params: dict, project_id: str = None, project_only: bool = False) -> list:
+async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_params: dict, project_id: str = None, project_only: bool = False,
+                         category_id: int = None, min_importance: int = None) -> list:
     """
     纯向量语义搜索 —— 不做召回追踪，仅返回评分结果。
     project_id: 提供时搜全局(NULL)+该项目；不提供时只搜全局(NULL)
     project_only: 与 project_id 同用时只搜该项目（KIWI-PROJ-02）
+    category_id / min_importance: 筛在 SQL 里，不等取完前 N 条再筛
     """
     if not isinstance(query_embedding, EmbeddingResult):
         return []
     semantic_threshold = heat_params.get("_semantic_threshold", 0.25)
     pool = await get_pool()
     async with pool.acquire() as conn:
+        # 分类、最低重要度：参数序号接在范围参数后面
+        narrow_sql, narrow_args = "", []
+        scope_args = 2 if project_id else 1
+        if category_id is not None:
+            narrow_args.append(category_id)
+            narrow_sql += f" AND m.category_id = ${scope_args + len(narrow_args)}"
+        if min_importance is not None:
+            narrow_args.append(min_importance)
+            narrow_sql += f" AND COALESCE(m.importance, 0) >= ${scope_args + len(narrow_args)}"
         # 构建项目过滤条件
         if project_id:
             project_filter = "AND (m.project_id IS NULL OR m.project_id = $1) AND m.embedding_profile = $2"
@@ -2818,12 +2836,12 @@ async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_para
                    FROM memories m LEFT JOIN memory_categories c ON m.category_id = c.id
                    WHERE COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
                      AND (m.valid_until IS NULL OR m.valid_until > NOW())
-                     {project_filter}""",
-                project_id, query_embedding.profile,
+                     {project_filter}{narrow_sql}""",
+                project_id, query_embedding.profile, *narrow_args,
             )
         else:
             rows = await conn.fetch(
-                """SELECT m.id, m.content, m.importance, m.created_at, m.embedding, m.embedding_profile, m.embedding_dim, m.embedding_source_hash,
+                f"""SELECT m.id, m.content, m.importance, m.created_at, m.embedding, m.embedding_profile, m.embedding_dim, m.embedding_source_hash,
                           COALESCE(m.title, '') as title, COALESCE(m.memory_type, 'fragment') as memory_type,
                           m.category_id, COALESCE(c.name, '') as category_name, COALESCE(c.color, '') as category_color,
                           COALESCE(m.source, 'ai_extracted') as source,
@@ -2836,7 +2854,8 @@ async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_para
                    FROM memories m LEFT JOIN memory_categories c ON m.category_id = c.id
                    WHERE COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
                      AND (m.valid_until IS NULL OR m.valid_until > NOW())
-                     AND m.project_id IS NULL AND m.embedding_profile = $1""", query_embedding.profile
+                     AND m.project_id IS NULL AND m.embedding_profile = $1{narrow_sql}""",
+                query_embedding.profile, *narrow_args,
             )
     
     if not rows:
@@ -3212,7 +3231,8 @@ def extract_search_keywords(query: str) -> List[str]:
     return list(keywords)
 
 
-async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None, project_id: str = None, project_only: bool = False):
+async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None, project_id: str = None, project_only: bool = False,
+                          category_id: int = None, min_importance: int = None):
     """
     关键词搜索（v5.7：升级为 RRF 混合检索的一路）
     
@@ -3261,6 +3281,15 @@ async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None,
         else:
             project_clause = "AND m.project_id IS NULL"
             limit_idx = len(keywords) + 1
+        # 分类、最低重要度筛在查询里：取完前 N 条再筛，排在前面的别的分类会把要找的挤掉
+        narrow_clause = ""
+        if category_id is not None:
+            params.append(category_id)
+            narrow_clause += f" AND m.category_id = ${len(params)}"
+        if min_importance is not None:
+            params.append(min_importance)
+            narrow_clause += f" AND COALESCE(m.importance, 0) >= ${len(params)}"
+        limit_idx = len(params) + 1
         params.append(limit)
         
         sql = f"""
@@ -3285,7 +3314,7 @@ async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None,
             WHERE ({where_clause})
               AND COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
               AND (m.valid_until IS NULL OR m.valid_until > NOW())
-              {project_clause}
+              {project_clause}{narrow_clause}
             ORDER BY score DESC, m.importance DESC, m.created_at DESC
             LIMIT ${limit_idx}
         """
