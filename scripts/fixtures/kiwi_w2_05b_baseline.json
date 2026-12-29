@@ -3,9 +3,9 @@
   "handler_sha256": {
     "add_memory_manual": "fde1c17ca4514051d1e11d17a6cc6179a995a13818ecffff613f5e72791c5a1a",
     "batch_update_memories": "172218db55b60b9ef1a1c7e040d52949614bbe45f745ca481c34715ad04119ea",
-    "debug_memories": "457f7d404f9a1a6f51fb6f6b1741c305467eed5aaaee4782d63c535332dc43a7"
+    "debug_memories": "e3a4b6f7a51ddc716ffa01d6243d340e5fb11c6a76115a331d6c1fefb5a2f1f7"
   },
-  "mcp_blob": "8ee2860cea185fcc54af64ce2da2e96a508cdea4",
+  "mcp_blob": "35f2b7d16957709f7914d8b5fad6478817c32897",
   "schemas": [
     {
       "function": {

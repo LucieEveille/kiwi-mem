@@ -1,12 +1,12 @@
 {
-  "head": "c528256339f9b2d66c8ed60dab671075b89aa820",
+  "head": "153d0a29e6d5401536cc78900cc3040cfc50c131",
   "source_blobs": {
-    ".github/workflows/ci.yml": "ef572d5c985ff45d81e2b29699f0dbc4a218cd53",
+    ".github/workflows/ci.yml": "7861dad62626d1592f65e4ebc42a8978f2d573fc",
     "Dockerfile": "81788e51ecedda1f88da5a156ee737ba4f6a5703",
-    "main.py": "6fd88409fc3efa7bbd5bc4783090946627f94eb5",
+    "main.py": "e858a62fde00f2194855831ec4dcd51d5ec5a211",
     "mcp_access.py": "f46ea678b8c2d74f6a40968b49908610bc326166",
     "mcp_client.py": "523e55d7747532ae0f176919235303e54fbd6b3a",
-    "mcp_server.py": "8ee2860cea185fcc54af64ce2da2e96a508cdea4",
+    "mcp_server.py": "35f2b7d16957709f7914d8b5fad6478817c32897",
     "requirements.txt": "3a9f75196b32e556241f0bd234511937eb4c000d",
     "scripts/kiwi_build_01_knives.py": "7e5d4cba06e4a66a50e513538744ca97216f0a23",
     "scripts/test_kiwi_build_01.py": "9080b137022bd70dcbe5a09b34b648c7b2f5f09a",
@@ -30,7 +30,7 @@
       "test": "02",
       "reason": [
         "TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*', 'a.example', 'b.example:*'], allowed_origins=['http://localhost', 'http://localhost:*', 'http://127.0.0.1', 'http://127.0.0.1:*', 'http://[::1]', 'http://[::1]:*', 'https://a.example', 'https://b.example:*']) is not TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=['localhost', 'localhost:*', '127.0.0.1', '127.0.0.1:*', '[::1]', '[::1]:*', 'a.example', 'b.example:*'], allowed_origins=['http://localhost', 'http://localhost:*', 'http://127.0.0.1', 'http://127.0.0.1:*', 'http://[::1]', 'http://[::1]:*', 'https://a.example', 'https://b.example:*'])",
-        "<ast.Call object at 0x7fd262ec4950> is not an instance of <class 'ast.Name'>"
+        "<ast.Call object at 0x7efc02f45810> is not an instance of <class 'ast.Name'>"
       ],
       "exit_code": 1
     },

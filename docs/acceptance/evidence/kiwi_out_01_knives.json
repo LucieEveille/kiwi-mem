@@ -1,12 +1,12 @@
 {
   "ticket": "OUT-01",
-  "head": "7b42602bf600462afa20f2819960439a3dd6632e",
+  "head": "153d0a29e6d5401536cc78900cc3040cfc50c131",
   "source_blobs": {
-    "main.py": "6fd88409fc3efa7bbd5bc4783090946627f94eb5",
+    "main.py": "e858a62fde00f2194855831ec4dcd51d5ec5a211",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "scripts/test_kiwi_out_01.py": "d90caa7b47894069f39ada85729117e0c25fe05a",
     "scripts/kiwi_out_01_knives.py": "51680a8d765a334e7f9a186fa6f49424ab4fd2f2",
-    ".github/workflows/ci.yml": "ef572d5c985ff45d81e2b29699f0dbc4a218cd53"
+    ".github/workflows/ci.yml": "7861dad62626d1592f65e4ebc42a8978f2d573fc"
   },
   "preflight_returncode": 0,
   "expected_arm_count": 358,
@@ -40,7 +40,7 @@
         "FAIL": 59,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-02",
@@ -64,7 +64,7 @@
         "FAIL": 11,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-03a",
@@ -87,7 +87,7 @@
         "FAIL": 4,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-03b",
@@ -134,7 +134,7 @@
         "FAIL": 2,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-05",
@@ -157,7 +157,7 @@
         "FAIL": 4,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-06",
@@ -180,7 +180,7 @@
         "FAIL": 92,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-07",
@@ -228,7 +228,7 @@
         "FAIL": 182,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-OUT-01-09",
@@ -252,7 +252,7 @@
         "FAIL": 5,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     }
   ],
   "restored_returncode": 0,

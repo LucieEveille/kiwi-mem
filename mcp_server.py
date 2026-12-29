@@ -61,9 +61,10 @@ async def search_memory(query: str, limit: int = 10) -> str:
 
     try:
         async with httpx.AsyncClient(timeout=15, headers=GATEWAY_HEADERS) as client:
+            # 公共 MCP 没有项目上下文，只看全局记忆；搜索词为空时接口走列表，同样要带范围。
             resp = await client.get(
                 f"{GATEWAY_BASE}/debug/memories",
-                params={"q": query, "limit": limit, "track_recall": "true"},
+                params={"q": query, "limit": limit, "track_recall": "true", "scope": "global"},
             )
             data = resp.json()
 
@@ -157,9 +158,10 @@ async def get_recent(limit: int = 20) -> str:
 
     try:
         async with httpx.AsyncClient(timeout=15, headers=GATEWAY_HEADERS) as client:
+            # 公共 MCP 没有项目上下文，只看全局记忆（项目记忆不出项目）。
             resp = await client.get(
                 f"{GATEWAY_BASE}/debug/memories",
-                params={"limit": limit},
+                params={"limit": limit, "scope": "global"},
             )
             data = resp.json()
 

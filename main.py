@@ -168,6 +168,9 @@ AIHUBMIX_EXTENDED_CACHE_TTL_BETA = "extended-cache-ttl-2025-04-11"
 
 _conversation_counter = 0
 _counter_lock = asyncio.Lock()
+# KIWI-PROJ-02：每个项目各有自己的节拍（项目 ID → 已攒轮数），与上面的全局节拍互不推动。
+# 进程内状态，不落库；归属：人（多租户时须按用户再分一层）。同受 _counter_lock 保护。
+_project_conversation_counters: dict = {}
 
 
 # ============================================================
@@ -1252,8 +1255,27 @@ def _filter_meta_memories(new_memories: list) -> list:
     return kept
 
 
-async def _snapshot_extraction_material(session_id: str, *, limit: int):
+async def _project_exists(project_id: str) -> bool:
+    from database import get_project_by_id
+    return bool(await get_project_by_id(project_id))
+
+
+def _extraction_ledger_scope(project_id, ledger_gate_on: bool):
+    """这一次提取该读账本的哪一部分（KIWI-PROJ-02）。
+
+    素材跟着「这句话发生在哪」走：项目提取只读本项目的行，全局提取只读全局的行。
+    事件账本写入开关关着时新行不带归属，全局提取只能连同归属未知的行一起读——
+    但归属已知是项目的行在任何开关下都不进全局素材。
+    """
+    if project_id:
+        return ("live_project", project_id)
+    return ("global", None) if ledger_gate_on else ("global_or_unknown", None)
+
+
+async def _snapshot_extraction_material(session_id: str, *, limit: int, ledger_scope=None):
     """读提取素材，连同来源版本一起快照，返回 `(snapshot, messages)`。
+
+    `ledger_scope` 决定读账本的哪一部分，生产调用方必须显式给（见 `_extraction_ledger_scope`）。
 
     正文、每个来源会话的版本与重置世代出自同一条 SELECT 的同一快照。
 
@@ -1262,7 +1284,7 @@ async def _snapshot_extraction_material(session_id: str, *, limit: int):
     "读版本"之间，造出旧正文配新版本、保存前比对照样放行的组合。账本读不到只在
     落账失败或被拒时才发生，本就是罕见兜底——宁可这一轮不提取。
     """
-    snapshot = await snapshot_recent_conversation(limit=limit)
+    snapshot = await snapshot_recent_conversation(limit=limit, ledger_scope=ledger_scope)
     messages = [{"role": row["role"], "content": row["content"]} for row in snapshot["rows"]]
     if not messages:
         print("event=extraction_skipped reason=no_persisted_material increment=1")
@@ -1349,14 +1371,15 @@ async def _commit_memory_batch(conn, plans: list, *, session_id: str, project_id
 
 async def _extract_and_save_batch(*, session_id, limit,
                                   existing_contents, cat_names, emotion_level, project_id,
-                                  model_override, prompt_override):
+                                  model_override, prompt_override, ledger_scope=None):
     """快照素材 → 锁外提取算好 → 同锁比对版本 → 整批落库。最多重算一次。
 
     素材在提取途中被删（`changed`）就丢掉结果、用剩余素材重来一遍；第二遍还在变说明
     用户正在连续删，这时候放弃比硬存更对——返回 `("abandoned", ...)`。
     """
     for attempt in (1, 2):
-        snapshot, messages = await _snapshot_extraction_material(session_id, limit=limit)
+        snapshot, messages = await _snapshot_extraction_material(
+            session_id, limit=limit, ledger_scope=ledger_scope)
         if not messages:
             return "abandoned", [], 0, 0, None
 
@@ -1443,7 +1466,8 @@ async def process_memories_background(session_id: str, user_msg: str, assistant_
         # 对话始终保存。W2-03：两条写法互斥，绝不双写——
         #   闸门开 → 单事务原子落账（项目/轮次/用量三重身份）；
         #   闸门关 → 字节级旧路径（两次独立 save_message，新列全默认）。
-        if await get_config_bool("memory_event_ledger_write_enabled", fallback=True):
+        ledger_gate_on = await get_config_bool("memory_event_ledger_write_enabled", fallback=True)
+        if ledger_gate_on:
             ledger_result = await append_turn_events_atomic(
                 session_id, user_msg, assistant_msg, model,
                 client_gave_conv_id=client_gave_conv_id,
@@ -1473,32 +1497,49 @@ async def process_memories_background(session_id: str, user_msg: str, assistant_
         if not extract_enabled:
             return {"action": "skip_extract_disabled"}
 
-        # 项目对话默认不提取碎片（对话已保存，但不走记忆提取流程）
-        # 未来做"碎片进全局"开关后，这里加条件判断
+        # 已删 / 未验证的项目：对话已保存，但不提取、不读任何素材。
         if context_mode == "quarantined_project":
             print("event=memory_extract_skipped reason=scope_unverified increment=1")
             return {"action": "skip_unverified"}
-        if context_mode == "live_project":
-            print(f"📂 项目对话，跳过记忆提取（project_id={project_id}）")
+        # KIWI-PROJ-02：项目里聊出来的记忆归这个项目，不进全局——这是硬规则，没有开关。
+        # 项目对话照常提取，素材只取本项目的账本行、结果只落本项目。两种情况下退回「跳过」：
+        #   · 回退开关 project_memory_extract_enabled 关着；
+        #   · 事件账本写入开关关着（这一轮的行没有记下归属，无从按项目取素材）。
+        project_scope = context_mode == "live_project"
+        if project_scope and not (
+                project_id and ledger_gate_on
+                and await get_config_bool("project_memory_extract_enabled", fallback=True)):
+            print("📂 项目对话，跳过记忆提取")
             return {"action": "skip_project", "project_id": project_id}
 
         # 检测用户是否主动要求记忆
         force_extract = any(kw in user_msg for kw in MEMORY_TRIGGER_WORDS)
 
         # 使用锁保护计数器，防止并发请求导致重复提取或跳过
+        # 节拍按作用域分开计：全局轮只推全局的计数，项目轮只推它自己项目的计数。
         should_extract = False
         async with _counter_lock:
-            if not is_regenerate:
-                _conversation_counter += 1
+            if project_scope:
+                turns = _project_conversation_counters.get(project_id, 0)
+                if not is_regenerate:
+                    turns += 1
+                _project_conversation_counters[project_id] = turns
+            else:
+                if not is_regenerate:
+                    _conversation_counter += 1
+                turns = _conversation_counter
             extract_interval = await get_extract_interval()
-            if _conversation_counter < extract_interval and not force_extract:
-                print(f"💬 对话已保存（{_conversation_counter}/{extract_interval}轮后提取记忆）")
-                return {"action": "skip", "counter": _conversation_counter, "interval": extract_interval}
+            if turns < extract_interval and not force_extract:
+                print(f"💬 对话已保存（{turns}/{extract_interval}轮后提取记忆）")
+                return {"action": "skip", "counter": turns, "interval": extract_interval}
 
             if force_extract:
-                print(f"🎯 检测到主动记忆请求，立即提取（计数器保持 {_conversation_counter}/{extract_interval}）")
+                print(f"🎯 检测到主动记忆请求，立即提取（计数器保持 {turns}/{extract_interval}）")
             else:
-                _conversation_counter = 0
+                if project_scope:
+                    _project_conversation_counters.pop(project_id, None)
+                else:
+                    _conversation_counter = 0
                 print(f"🧠 达到提取间隔（{extract_interval}轮），开始提取记忆...")
             should_extract = True
         
@@ -1508,8 +1549,12 @@ async def process_memories_background(session_id: str, user_msg: str, assistant_
         related = await search_memories(user_msg, limit=50, track_recall=False, project_id=project_id)
         related_contents = [r["content"] for r in related]
         
-        # 再补充最近的记忆（防止遗漏新存的）
-        recent = await get_recent_memories(limit=30, project_id=project_id)
+        # 再补充最近的记忆（防止遗漏新存的）。项目提取补本项目最近的；全局提取只补全局的——
+        # 不给范围会把各项目的碎片一起送进全局提取的提示词。
+        if project_scope:
+            recent = await get_recent_memories(limit=30, project_id=project_id)
+        else:
+            recent = await get_recent_memories(limit=30, visible_scope=("global", None))
         recent_contents = [r["content"] for r in recent]
         
         # 合并去重
@@ -1542,15 +1587,21 @@ async def process_memories_background(session_id: str, user_msg: str, assistant_
             emotion_level=emotion_level, project_id=project_id,
             model_override=db_memory_model if db_memory_model else None,
             prompt_override=db_memory_prompt if db_memory_prompt else None,
+            ledger_scope=_extraction_ledger_scope(project_id if project_scope else None, ledger_gate_on),
         )
         if action == "abandoned":
             print("💭 提取素材在生成期间被删改，本轮放弃保存")
             return {"action": "abandoned", "reason": "sources_changed"}
         if action == "extract_failed":
-            # The global counter is the current extraction trigger carrier. Restore it so
-            # the next eligible turn retries instead of treating this batch as processed.
+            # The scope's own counter is the extraction trigger carrier. Restore it so
+            # the next eligible turn of that scope retries instead of treating this batch
+            # as processed. A failure in one project never re-arms another scope.
             async with _counter_lock:
-                _conversation_counter = max(_conversation_counter, extract_interval)
+                if project_scope:
+                    _project_conversation_counters[project_id] = max(
+                        _project_conversation_counters.get(project_id, 0), extract_interval)
+                else:
+                    _conversation_counter = max(_conversation_counter, extract_interval)
             reason = failure_reason or "unknown"
             print(f"⚠️  本批提取失败，恢复重试触发（reason={reason}）")
             return {"action": "extract_failed", "saved": 0, "reason": reason}
@@ -2220,7 +2271,8 @@ async def chat_completions(request: Request):
     elif (not isinstance(raw_project_id, str)
           or isinstance(raw_project_id, bool)
           or not raw_project_id.strip()
-          or len(raw_project_id) > 128):
+          or len(raw_project_id) > 128
+          or "\x00" in raw_project_id):  # 数据库存不了空字符，这样的 ID 不可能是任何项目
         return JSONResponse(status_code=400, content={
             "error": "invalid_project_id",
             "code": "invalid_project_id",
@@ -3942,6 +3994,9 @@ async def stream_and_capture(headers: dict, body: dict, session_id: str, user_me
 # 记忆管理接口
 # ============================================================
 
+_INT4_MIN, _INT4_MAX = -2 ** 31, 2 ** 31 - 1
+
+
 @app.get("/debug/memories")
 async def debug_memories(
     q: str = "",
@@ -3951,31 +4006,66 @@ async def debug_memories(
     category_id: int = None,
     min_importance: int = None,
     track_recall: bool = False,
+    scope: str = None,
+    project_id: str = None,
 ):
     """查看和搜索记忆（支持分类筛选、分页、排序、重要度过滤）。
 
     返回字段名为 memories（前端约定），输出每条包含 is_permanent 和 heat
     （前端用于显示锁定 🔒 和热度 🔥 badge）。
+
+    按归属看（KIWI-PROJ-02，两个参数都可省）：
+      - 都不带 / scope=all → 原有行为（列表是全部归属，搜索只搜全局）
+      - 参数给了但为空（scope= / project_id=）→ 400，不当作没给
+      - scope=global       → 只看全局记忆
+      - project_id=<ID>    → 只看该项目的记忆
+    每条都带 project_id（全局为 null），调用方据此知道一条记忆放在哪。
     """
     if not await get_memory_enabled():
         return {"error": "记忆系统未启用（设置 MEMORY_ENABLED=true 开启）"}
+
+    # 参数给了却是空值（`scope=`、`project_id=`）一律拒绝，不当作「没给」：调用方手里的项目 ID
+    # 是空的时候，不该悄悄退回成「列出全部归属」。
+    # 含空字符的项目 ID 同样拒绝：数据库存不了空字符，它不可能是任何项目。
+    if (scope not in (None, "all", "global") or project_id == ""
+            or (scope == "global" and project_id)
+            or (project_id and "\x00" in project_id)):
+        return stable_error("invalid_request")
+    only_global = scope == "global"
+    only_project = project_id or None
+
+    # 数据库的整数装不下的筛选值，按「逐行比较会得到什么」作答，不报 500：
+    #   · 分类编号超界 → 没有这个分类，结果为空、总数为 0；
+    #   · 最低重要度高过上界 → 没有记忆够得着，结果为空；低过下界 → 等于没给。
+    no_such_category = category_id is not None and not _INT4_MIN <= category_id <= _INT4_MAX
+    if min_importance is not None and min_importance < _INT4_MIN:
+        min_importance = None
+    nothing_can_match = no_such_category or (min_importance is not None and min_importance > _INT4_MAX)
 
     # 限制查询范围，防止过大请求消耗资源
     limit = max(1, min(limit, 200))
     offset = max(0, offset)
 
     try:
-        if q:
+        if nothing_can_match:
+            memories = []
+        elif q:
             # 搜索路径：search_memories 已经返回 is_permanent / heat
-            memories = await search_memories(q, limit=limit + offset, track_recall=track_recall)
-            if category_id is not None:
-                memories = [m for m in memories if m.get("category_id") == category_id]
-            if min_importance is not None:
-                memories = [m for m in memories if m.get("importance", 0) >= min_importance]
+            # 分类、最低重要度和范围一样筛在查询里：取完前 N 条再筛会漏结果，也会给没返回的记召回
+            narrow = {"category_id": category_id, "min_importance": min_importance}
+            if only_project:
+                # 只搜本项目：范围筛在查询里做（project_only），取多少条、给谁记召回都只落在本项目上
+                memories = await search_memories(
+                    q, limit=limit + offset, track_recall=track_recall,
+                    project_id=only_project, project_only=True, **narrow)
+            else:
+                memories = await search_memories(q, limit=limit + offset, track_recall=track_recall, **narrow)
             memories = memories[offset:offset + limit]
         else:
             # 非搜索路径：get_recent_memories 不算 heat, 这里在端点层补上
-            memories = await get_recent_memories(limit=limit + offset, category_id=category_id)
+            list_scope = {"visible_scope": ("global", None)} if only_global else (
+                {"project_id": only_project} if only_project else {})
+            memories = await get_recent_memories(limit=limit + offset, category_id=category_id, **list_scope)
             memories = [dict(m) for m in memories]
             if min_importance is not None:
                 memories = [m for m in memories if m.get("importance", 0) >= min_importance]
@@ -3991,7 +4081,9 @@ async def debug_memories(
 
         # 总数复用与列表相同的 WHERE（含类型排除、valid_until、分类过滤），作分页分母
         from database import get_memories_count
-        total = await get_memories_count(category_id=category_id)
+        count_scope = {"visible_scope": ("global", None)} if only_global else (
+            {"project_id": only_project} if only_project else {})
+        total = 0 if no_such_category else await get_memories_count(category_id=category_id, **count_scope)
 
         return {
             "total_memories": total,
@@ -4011,6 +4103,7 @@ async def debug_memories(
                     "category_color": m.get("category_color", ""),
                     "source": m.get("source", "ai_extracted"),
                     "resolution": m.get("resolution", 1.0),
+                    "project_id": m.get("project_id"),
                 }
                 for m in memories
             ],
@@ -4355,19 +4448,34 @@ async def api_extract_now(request: Request):
             raw = await request.body()
             body = json.loads(raw) if raw.strip() else {}
             if not isinstance(body, dict):
-                body = {}
+                # 请求体不是对象（数组、字符串、数字、null）：调用方多半想指定项目却写错了，
+                # 当成「没带项目」会去整理全局。拒绝，不猜。
+                return stable_error("invalid_request")
             project_id = body.get("project_id")
         except (json.JSONDecodeError, UnicodeDecodeError):
             return stable_error("invalid_request")
         except Exception:
             pass
+        # KIWI-PROJ-02：不带项目（缺键 / null / 空串）= 整理全局；带项目 = 只整理那个项目。
+        # 项目必须是一个现存的项目，否则在读任何素材之前拒绝——不存在的项目没有架子可放。
+        if project_id is None or project_id == "":
+            project_id = None
+        elif (not isinstance(project_id, str) or "\x00" in project_id
+              or not await _project_exists(project_id)):
+            return JSONResponse(status_code=400, content={
+                "error": "invalid_project_id",
+                "code": "invalid_project_id",
+            })
+        ledger_scope = _extraction_ledger_scope(
+            project_id, await get_config_bool("memory_event_ledger_write_enabled", fallback=True))
         extract_interval = await get_extract_interval()
         session_id = "manual-" + str(uuid.uuid4())[:8]
 
         # W2-04：素材读取即快照来源版本；提取、去重、向量都在锁外算完，最后在一个事务里
         # 同锁比对版本并整批落库。素材在生成期间被删就用剩余素材重算一次，仍在变则放弃。
         for attempt in (1, 2):
-            snapshot = await snapshot_recent_conversation(limit=extract_interval * 2)
+            snapshot = await snapshot_recent_conversation(
+                limit=extract_interval * 2, ledger_scope=ledger_scope)
             recent_msgs = snapshot["rows"]
             if not recent_msgs:
                 return {"status": "ok", "action": "extract", "saved": 0, "skipped": 0, "message": "没有最近的对话可提取"}
@@ -4380,7 +4488,10 @@ async def api_extract_now(request: Request):
             # 获取对比用的已有记忆
             user_text = " ".join(r["content"] for r in recent_msgs if r["role"] == "user")
             related = await search_memories(user_text[:500], limit=50, track_recall=False, project_id=project_id)
-            recent = await get_recent_memories(limit=30, project_id=project_id)
+            if project_id:
+                recent = await get_recent_memories(limit=30, project_id=project_id)
+            else:
+                recent = await get_recent_memories(limit=30, visible_scope=("global", None))
             seen = set()
             existing_contents = []
             for content in [r["content"] for r in related] + [r["content"] for r in recent]:
@@ -6422,7 +6533,7 @@ async def api_sync_export():
         # 记忆
         pool = await get_pool()
         async with pool.acquire() as conn:
-            mem_rows = await conn.fetch("SELECT id, content, importance, title, memory_type, source, category_id, created_at FROM memories ORDER BY created_at DESC")
+            mem_rows = await conn.fetch("SELECT id, content, importance, title, memory_type, source, category_id, created_at, project_id FROM memories ORDER BY created_at DESC")
         memories = [_serialize_datetimes(dict(r)) for r in mem_rows]
 
         # 配置
@@ -6539,6 +6650,17 @@ async def api_sync_import_backup(file: UploadFile = File(...)):
                 except (json.JSONDecodeError, UnicodeDecodeError):
                     return stable_error("invalid_request")
                 for mem in mems:
+                    # KIWI-PROJ-02：记忆带着它的归属回来。旧备份没有这个键（或为 null / 空串）
+                    # = 全局，照旧恢复。带了项目的就放回那个项目，哪怕目标库里没有这个项目——
+                    # 归属是历史事实，查无此项目时它只是暂时谁也读不到，绝不改放进全局。
+                    # 归属写坏了（不是 1～128 字符的字符串）的这一条跳过，同样不放进全局。
+                    mem_project = mem.get("project_id") if isinstance(mem, dict) else None
+                    if mem_project is None or mem_project == "":
+                        mem_project = None
+                    elif (not isinstance(mem_project, str) or not mem_project.strip()
+                          or len(mem_project) > 128):
+                        print("event=backup_memory_skipped reason=invalid_project_id increment=1")
+                        continue
                     try:
                         await save_memory(
                             content=mem.get("content", ""),
@@ -6546,6 +6668,7 @@ async def api_sync_import_backup(file: UploadFile = File(...)):
                             title=mem.get("title", ""),
                             category_id=mem.get("category_id"),
                             source=mem.get("source", "backup_import"),
+                            project_id=mem_project,
                         )
                         result["memories"] += 1
                     except Exception:

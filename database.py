@@ -1096,6 +1096,38 @@ def calculate_heat(row, params: dict = None) -> float:
 # 不得就地手写条件，避免各处漂移。
 CONVERSATIONS_GLOBAL_SCOPE = "scope_known = TRUE AND project_id IS NULL"
 
+# KIWI-PROJ-02：提取素材按「这句话发生在哪」读账本。一行写入时记下的归属就是它的归属，
+# 对话后来被移进移出项目不改变它。三种读法，消费者一律经 `_ledger_scope_predicate`：
+#   ("global", None)            → 只读归属已知的全局行（即上面的 CONVERSATIONS_GLOBAL_SCOPE）
+#   ("live_project", <项目 ID>) → 只读归属已知、属于该项目的行
+#   ("global_or_unknown", None) → 事件账本写入开关关着时全局提取用：新行不带归属，只能连同
+#                                  归属未知的行一起读；但归属已知是项目的行仍然排除在外——
+#                                  这一条不受任何开关控制。
+CONVERSATIONS_NOT_PROJECT_SCOPE = "NOT (scope_known = TRUE AND project_id IS NOT NULL)"
+
+
+def _validate_ledger_scope(ledger_scope) -> None:
+    if not isinstance(ledger_scope, tuple) or len(ledger_scope) != 2:
+        raise ValueError("invalid ledger_scope")
+    mode, pid = ledger_scope
+    if mode in ("global", "global_or_unknown") and pid is None:
+        return
+    if mode == "live_project" and isinstance(pid, str) and pid:
+        return
+    raise ValueError("invalid ledger_scope")
+
+
+def _ledger_scope_predicate(ledger_scope, params: list) -> str:
+    """把一种素材读法翻成 conversations 上的 WHERE 条件；项目 ID 一律参数化。"""
+    _validate_ledger_scope(ledger_scope)
+    mode, pid = ledger_scope
+    if mode == "global":
+        return f"({CONVERSATIONS_GLOBAL_SCOPE})"
+    if mode == "global_or_unknown":
+        return f"({CONVERSATIONS_NOT_PROJECT_SCOPE})"
+    params.append(pid)
+    return f"(scope_known = TRUE AND project_id = ${len(params)})"
+
 
 class SessionDeletedError(Exception):
     """这段对话已被永久删除，普通同步通道不得复活它。"""
@@ -1499,13 +1531,22 @@ async def get_recent_messages(session_id: str, limit: int = 20):
         return list(reversed(rows))
 
 
-async def get_recent_conversation(limit: int = 20):
+async def get_recent_conversation(limit: int = 20, *, ledger_scope=None):
     """获取最近 N 条对话记录（不限 session，按时间倒序取再正序返回）。
 
     每行同时带回 `session_id`、该会话的 `source_rev`（缺行为 0）与全局 `reset_generation`，
     **且必须来自这一条 SELECT 的同一快照**：若先读正文再补查版本，一次删除恰好夹在两次
     查询之间时会造出「旧正文 + 新版本」——这是唯一能骗过保存前比对的组合。
+
+    `ledger_scope`（仅关键字，KIWI-PROJ-02）：给了就只读该归属的行，N 数的是过滤之后的行；
+    不给是旧签名旧语义（不分归属）。**提取素材的调用方必须显式给**，见
+    `_ledger_scope_predicate`。过滤条件就在这同一条 SELECT 里，快照合同不变。
     """
+    params: list = []
+    where = ""
+    if ledger_scope is not None:
+        where = "WHERE " + _ledger_scope_predicate(ledger_scope, params) + " "
+    params.append(limit)
     pool = await get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
@@ -1514,19 +1555,22 @@ async def get_recent_conversation(limit: int = 20):
             "       (SELECT reset_generation FROM deletion_epoch WHERE id = 1) AS reset_generation "
             "FROM conversations c "
             "LEFT JOIN session_source_rev r ON r.session_id = c.session_id "
-            "ORDER BY c.created_at DESC, c.id DESC LIMIT $1",
-            limit,
+            f"{where}"
+            f"ORDER BY c.created_at DESC, c.id DESC LIMIT ${len(params)}",
+            *params,
         )
         return list(reversed(rows))
 
 
-async def snapshot_recent_conversation(limit: int = 20) -> dict:
+async def snapshot_recent_conversation(limit: int = 20, *, ledger_scope=None) -> dict:
     """把最近 N 条对话读成一份不可变素材快照，交给 `save_if_sources_unchanged` 比对。
 
     返回 `{"rows": (...), "sources": {session_id: rev}, "generation": int}`。
+    `ledger_scope` 含义同 `get_recent_conversation`。
     """
     return await _build_source_snapshot(
-        await get_recent_conversation(limit=limit), session_key="session_id"
+        await get_recent_conversation(limit=limit, ledger_scope=ledger_scope),
+        session_key="session_id",
     )
 
 
@@ -1937,8 +1981,8 @@ async def _regen_turn_tx(conn, session_id, assistant_content, model,
     混合期（闸门开→关→开）关闸行与新轮并存时，OR 混选会让带合法 turn_id 的新轮
     误删后写入的 NULL 行。
     """
-    # 连身份一起取回：替换进来的 assistant 必须继承目标 user 的轮次与归属，
-    # 而不是用「本次请求」重新判定的那份——否则同一轮会被撕成两半。
+    # 连身份一起取回：替换进来的 assistant 必须继承目标 user 的轮次，问题和回答的归属
+    # 也必须是同一个——否则同一轮会被撕成两半。归属取哪一个见下方「这一轮记到哪里」。
     latest_user = await conn.fetchrow(
         "SELECT id, turn_id, turn_key, scope_known, project_id FROM conversations "
         "WHERE session_id = $1 AND role = 'user' "
@@ -2001,15 +2045,31 @@ async def _regen_turn_tx(conn, session_id, assistant_content, model,
             session_id, user_id,
         )
 
-    # 身份四件套一律继承目标 user，不用本次请求重新判定的值：
-    #   · 旧客户端重生成不带 turn_key 时，用请求值会把 user 的 k1 配上 assistant 的 NULL；
-    #   · 会话在原轮之后被移进/移出项目，或 metadata 此时才同步完成，用当前判定会让
-    #     同一轮出现「问题在全局、回答在项目」，W2-06 按 scope 消费时这一轮会被撕开，
-    #     项目侧的回答甚至可能单边进入全局池。
-    # 当前 scope 判定只在没有目标 user 可继承的 orphan 分支里兜底。
+    # 轮次身份（turn_id / turn_key）一律继承目标 user，不用本次请求的值：旧客户端重生成
+    # 不带 turn_key 时，用请求值会把 user 的 k1 配上 assistant 的 NULL。
+    #
+    # 这一轮记到哪里（KIWI-PROJ-02）。问题和回答永远同一个归属，不拆开：
+    #   · 对话现在在某个项目里（本次请求的归属是一个项目）→ 整轮都记到这个项目。新回答是
+    #     在这个项目里、带着它的资料写出来的；沿用旧归属会让它落进全局（对话从全局移进
+    #     项目后重新生成）或落进原先的另一个项目，下一次提取就把项目资料带出去了。问题
+    #     跟着一起过去：重新生成就是在现在这个地方把这一轮重做一遍，只挪回答会把一轮撕开。
+    #   · 对话现在不在项目里（全局，或归属无法验证）→ 沿用这一轮原来的归属。在项目里
+    #     问过的话不会因为重新生成变成全局。
+    #   · 这一轮没有轮次锚（事件账本关着时、或升级前写下的行，本来就没有归属）→ 不动它，
+    #     新回答同样不记归属。归属未知的行在账本开着时谁也不读。
+    # 所以一轮只会从全局走进项目、或从一个项目走到另一个项目，不会走回全局。
+    turn_scope_known, turn_project_id = latest_user["scope_known"], latest_user["project_id"]
+    if (latest_turn is not None and scope_known and project_id is not None
+            and (turn_scope_known, turn_project_id) != (True, project_id)):
+        turn_scope_known, turn_project_id = True, project_id
+        await conn.execute(
+            "UPDATE conversations SET scope_known = TRUE, project_id = $3 "
+            "WHERE session_id = $1 AND turn_id = $2",
+            session_id, latest_turn, project_id,
+        )
     await conn.execute(
         _LEDGER_INSERT_SQL, session_id, "assistant", assistant_content, model,
-        latest_user["project_id"], latest_user["scope_known"],
+        turn_project_id, turn_scope_known,
         _to_json(normalize_usage_for_storage(usage)), latest_turn, latest_user["turn_key"],
         assistant_message_id,
     )
@@ -2664,7 +2724,8 @@ async def touch_permanent_memories(memory_ids: list):
         return 0
 
 
-async def search_memories(query: str, limit: int = 10, track_recall: bool = True, project_id: str = None, return_embedding: bool = False):
+async def search_memories(query: str, limit: int = 10, track_recall: bool = True, project_id: str = None, return_embedding: bool = False, project_only: bool = False,
+                          category_id: int = None, min_importance: int = None):
     """
     搜索相关记忆 —— RRF 混合检索（v5.7）
 
@@ -2678,11 +2739,20 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     参数：
         track_recall: 是否记录召回追踪数据。聊天注入时=True，去重对比时=False
         project_id: 项目ID。提供时搜索全局记忆+该项目记忆；不提供时只搜全局记忆
+        project_only: 与 project_id 同用时只搜该项目的记忆，不带全局（KIWI-PROJ-02）。筛选在 SQL 里做：
+                      先取「全局+项目」的前 N 条再筛，全局命中多时项目的会被挤出去，
+                      召回追踪也会记到没有返回的记忆上。没给 project_id 却要求 project_only 时报错，
+                      不退回去搜全局
+        category_id / min_importance: 只要这个分类 / 不低于这个重要度的记忆。同样筛在 SQL 里，理由相同
         return_embedding: True 时返回 (results, query_embedding) 元组，
                           调用方可复用 embedding 避免重复计算（如工具抽屉路由）
 
     降级：如果 embedding 生成失败，只用关键词搜索
     """
+    if project_only and not project_id:
+        raise ValueError("project_only needs a project_id")
+    narrow = {"category_id": category_id, "min_importance": min_importance}
+
     # 候选池扩大到 3 倍，给 RRF 合并留充足的候选
     expanded_limit = limit * 3
     
@@ -2697,11 +2767,11 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     if query_embedding is None:
         # embedding 失败，只用关键词搜索
         print("⚠️  向量搜索不可用 → 仅关键词搜索")
-        results = await _keyword_search(query, limit, heat_params, project_id=project_id)
+        results = await _keyword_search(query, limit, heat_params, project_id=project_id, project_only=project_only, **narrow)
     else:
         # 第二步：并行执行两路搜索
-        vec_task = _vector_search(query_embedding, expanded_limit, heat_params, project_id=project_id)
-        kw_task = _keyword_search(query, expanded_limit, heat_params, project_id=project_id)
+        vec_task = _vector_search(query_embedding, expanded_limit, heat_params, project_id=project_id, project_only=project_only, **narrow)
+        kw_task = _keyword_search(query, expanded_limit, heat_params, project_id=project_id, project_only=project_only, **narrow)
         vec_results, kw_results = await asyncio.gather(vec_task, kw_task)
         
         # 第三步：RRF 合并
@@ -2741,19 +2811,33 @@ async def search_memories(query: str, limit: int = 10, track_recall: bool = True
     return results
 
 
-async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_params: dict, project_id: str = None) -> list:
+async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_params: dict, project_id: str = None, project_only: bool = False,
+                         category_id: int = None, min_importance: int = None) -> list:
     """
     纯向量语义搜索 —— 不做召回追踪，仅返回评分结果。
     project_id: 提供时搜全局(NULL)+该项目；不提供时只搜全局(NULL)
+    project_only: 与 project_id 同用时只搜该项目（KIWI-PROJ-02）
+    category_id / min_importance: 筛在 SQL 里，不等取完前 N 条再筛
     """
     if not isinstance(query_embedding, EmbeddingResult):
         return []
     semantic_threshold = heat_params.get("_semantic_threshold", 0.25)
     pool = await get_pool()
     async with pool.acquire() as conn:
+        # 分类、最低重要度：参数序号接在范围参数后面
+        narrow_sql, narrow_args = "", []
+        scope_args = 2 if project_id else 1
+        if category_id is not None:
+            narrow_args.append(category_id)
+            narrow_sql += f" AND m.category_id = ${scope_args + len(narrow_args)}"
+        if min_importance is not None:
+            narrow_args.append(min_importance)
+            narrow_sql += f" AND COALESCE(m.importance, 0) >= ${scope_args + len(narrow_args)}"
         # 构建项目过滤条件
         if project_id:
             project_filter = "AND (m.project_id IS NULL OR m.project_id = $1) AND m.embedding_profile = $2"
+            if project_only:
+                project_filter = "AND m.project_id = $1 AND m.embedding_profile = $2"
             rows = await conn.fetch(
                 f"""SELECT m.id, m.content, m.importance, m.created_at, m.embedding, m.embedding_profile, m.embedding_dim, m.embedding_source_hash,
                           COALESCE(m.title, '') as title, COALESCE(m.memory_type, 'fragment') as memory_type,
@@ -2768,12 +2852,12 @@ async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_para
                    FROM memories m LEFT JOIN memory_categories c ON m.category_id = c.id
                    WHERE COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
                      AND (m.valid_until IS NULL OR m.valid_until > NOW())
-                     {project_filter}""",
-                project_id, query_embedding.profile,
+                     {project_filter}{narrow_sql}""",
+                project_id, query_embedding.profile, *narrow_args,
             )
         else:
             rows = await conn.fetch(
-                """SELECT m.id, m.content, m.importance, m.created_at, m.embedding, m.embedding_profile, m.embedding_dim, m.embedding_source_hash,
+                f"""SELECT m.id, m.content, m.importance, m.created_at, m.embedding, m.embedding_profile, m.embedding_dim, m.embedding_source_hash,
                           COALESCE(m.title, '') as title, COALESCE(m.memory_type, 'fragment') as memory_type,
                           m.category_id, COALESCE(c.name, '') as category_name, COALESCE(c.color, '') as category_color,
                           COALESCE(m.source, 'ai_extracted') as source,
@@ -2786,7 +2870,8 @@ async def _vector_search(query_embedding: EmbeddingResult, limit: int, heat_para
                    FROM memories m LEFT JOIN memory_categories c ON m.category_id = c.id
                    WHERE COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
                      AND (m.valid_until IS NULL OR m.valid_until > NOW())
-                     AND m.project_id IS NULL AND m.embedding_profile = $1""", query_embedding.profile
+                     AND m.project_id IS NULL AND m.embedding_profile = $1{narrow_sql}""",
+                query_embedding.profile, *narrow_args,
             )
     
     if not rows:
@@ -3162,7 +3247,8 @@ def extract_search_keywords(query: str) -> List[str]:
     return list(keywords)
 
 
-async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None, project_id: str = None):
+async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None, project_id: str = None, project_only: bool = False,
+                          category_id: int = None, min_importance: int = None):
     """
     关键词搜索（v5.7：升级为 RRF 混合检索的一路）
     
@@ -3204,11 +3290,22 @@ async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None,
         if project_id:
             proj_idx = len(keywords) + 1
             project_clause = f"AND (m.project_id IS NULL OR m.project_id = ${proj_idx})"
+            if project_only:  # KIWI-PROJ-02：只搜该项目，不带全局
+                project_clause = f"AND m.project_id = ${proj_idx}"
             params.append(project_id)
             limit_idx = proj_idx + 1
         else:
             project_clause = "AND m.project_id IS NULL"
             limit_idx = len(keywords) + 1
+        # 分类、最低重要度筛在查询里：取完前 N 条再筛，排在前面的别的分类会把要找的挤掉
+        narrow_clause = ""
+        if category_id is not None:
+            params.append(category_id)
+            narrow_clause += f" AND m.category_id = ${len(params)}"
+        if min_importance is not None:
+            params.append(min_importance)
+            narrow_clause += f" AND COALESCE(m.importance, 0) >= ${len(params)}"
+        limit_idx = len(params) + 1
         params.append(limit)
         
         sql = f"""
@@ -3233,7 +3330,7 @@ async def _keyword_search(query: str, limit: int = 10, heat_params: dict = None,
             WHERE ({where_clause})
               AND COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
               AND (m.valid_until IS NULL OR m.valid_until > NOW())
-              {project_clause}
+              {project_clause}{narrow_clause}
             ORDER BY score DESC, m.importance DESC, m.created_at DESC
             LIMIT ${limit_idx}
         """
@@ -3309,7 +3406,8 @@ async def get_recent_memories(limit: int = 20, category_id: int = None, project_
                   COALESCE(m.source, 'ai_extracted') as source,
                   COALESCE(m.resolution, 1.0) as resolution,
                   COALESCE(m.is_permanent, false) as is_permanent,
-                  COALESCE(m.access_count, 0) as access_count
+                  COALESCE(m.access_count, 0) as access_count,
+                  m.project_id
            FROM memories m LEFT JOIN memory_categories c ON m.category_id = c.id
            WHERE COALESCE(m.memory_type, 'fragment') NOT IN ('digested', 'dream_deleted')
              AND (m.valid_until IS NULL OR m.valid_until > NOW())"""

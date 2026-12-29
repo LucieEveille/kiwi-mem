@@ -112,6 +112,7 @@ export const CONFIG_META = {
   session_header_identity_enabled: { label:'会话头身份', type:'bool', def:'true', input:'bool', desc:'识别客户端的三种会话头，按来源隔离并稳定会话。body 对话 ID 优先；关闭后恢复原来的 v2 / 首句哈希回退。不会回传头来源身份，也不自动提供项目隔离或换窗。' },
   task_signal_enabled: { label:'后台任务信号', type:'bool', def:'true', input:'bool', desc:'识别有效的 X-Kiwi-Task 头，旁路人设、记忆、落账、网关工具与 Dream，保留协议参数处理。固定非空头只用于任务专用供应商；关闭后请求恢复普通对话处理。' },
   sync_delete_privacy_capability_enabled: { label:'同步删除隐私能力', type:'bool', def:'true', input:'bool', desc:'关闭后能力端点宣称 ready=false，客户端保持休眠；删除章、清理与迟到写保护仍然继续生效。' },
+  project_memory_extract_enabled: { label:'项目内自动提取记忆', type:'bool', def:'true', input:'bool', desc:'开启后项目里的对话也会自动整理记忆，存进这个项目，只在这个项目里能看到。关闭＝项目里的对话不再自动整理（1.x 的行为），可用来省模型调用费。这个开关不管「项目里的内容不进全局记忆」：那一条靠「事件账本原子写入」记下每句话的归属，它开着时本开关开或关都成立；它关着时新对话不记归属，分不出哪句是项目里说的，项目内提取也不进行。' },
 
   // —— 联网搜索 ——
   search_engine:          { label:'搜索引擎', type:'text', def:'', input:'engine', desc:'联网搜索使用的引擎。' },
@@ -212,7 +213,7 @@ export const CONFIG_PAGES = {
     groups: [
       { title:'对话行为', desc:'网关转发对话时的行为：标题生成与思考强度。', keys:['default_title_model','prompt_title_summary','reasoning_effort'] },
       { title:'性能', keys:['prompt_cache_enabled','prompt_cache_ttl'] },
-      { title:'兼容与回退', desc:'出问题时可以立刻关掉的新行为开关，改完即时生效、无需发版。', keys:['memory_event_ledger_write_enabled','session_identity_v2_enabled','session_header_identity_enabled','task_signal_enabled','sync_delete_privacy_capability_enabled'] },
+      { title:'兼容与回退', desc:'出问题时可以立刻关掉的新行为开关，改完即时生效、无需发版。', keys:['memory_event_ledger_write_enabled','session_identity_v2_enabled','session_header_identity_enabled','task_signal_enabled','sync_delete_privacy_capability_enabled','project_memory_extract_enabled'] },
     ],
   },
 };

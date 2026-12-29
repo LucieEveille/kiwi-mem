@@ -1,15 +1,15 @@
 {
   "ticket": "COMPAT-02-A",
-  "head": "7b42602bf600462afa20f2819960439a3dd6632e",
+  "head": "153d0a29e6d5401536cc78900cc3040cfc50c131",
   "source_blobs": {
-    "main.py": "6fd88409fc3efa7bbd5bc4783090946627f94eb5",
+    "main.py": "e858a62fde00f2194855831ec4dcd51d5ec5a211",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "scripts/test_kiwi_out_01.py": "d90caa7b47894069f39ada85729117e0c25fe05a",
     "scripts/test_kiwi_think_02.py": "d77541f579130f54de774d1ccb5e5c68e80264d2",
     "scripts/test_kiwi_compat_02a.py": "8e5c39f94c5eeacd35b9329a487b32662542ec76",
     "scripts/kiwi_compat_02a_knives.py": "cc2ab44f4a8d946878f0ecd0bb91d31e4a3eba83",
-    ".github/workflows/ci.yml": "ef572d5c985ff45d81e2b29699f0dbc4a218cd53"
+    ".github/workflows/ci.yml": "7861dad62626d1592f65e4ebc42a8978f2d573fc"
   },
   "preflight_returncode": 0,
   "expected_arm_count": 264,
@@ -43,7 +43,7 @@
         "FAIL": 10,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-02",
@@ -68,7 +68,7 @@
         "FAIL": 10,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-03",
@@ -93,7 +93,7 @@
         "FAIL": 34,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-04",
@@ -140,7 +140,7 @@
         "FAIL": 11,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     },
     {
       "knife": "K-C2A-06",
@@ -163,7 +163,7 @@
         "FAIL": 8,
         "ERROR": 0
       },
-      "restored_sha256": "fc4370a0d07eebab82c36910cbbf6bd6954821fef209a56fc766dbd184019f00"
+      "restored_sha256": "0d9293067155f5ef3d6a8aa8161fb9dd4880b2d813c288d19ae53ac9248f9bb7"
     }
   ],
   "restored_returncode": 0,

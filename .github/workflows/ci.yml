@@ -208,6 +208,16 @@ jobs:
         if: ${{ !cancelled() && steps.prep-dependencies.outcome == 'success' }}
         run: python scripts/kiwi_compat_02b_knives.py --output /tmp/kiwi_compat_02b_knives.json
 
+      - name: KIWI-PROJ-02 项目记忆真库守卫
+        if: ${{ !cancelled() && steps.prep-dependencies.outcome == 'success' }}
+        env:
+          KIWI_PJ2_REPORT: /tmp/kiwi_proj_02_guards.json
+        run: python scripts/test_kiwi_proj_02.py
+
+      - name: KIWI-PROJ-02 变异证据（全绿前置；阶段 A 记录 ANCHOR_LOST）
+        if: ${{ !cancelled() && steps.prep-dependencies.outcome == 'success' }}
+        run: python scripts/kiwi_proj_02_knives.py --output /tmp/kiwi_proj_02_knives.json
+
       - name: 保存 BUILD 验证证据
         if: always()
         uses: actions/upload-artifact@v4
@@ -242,3 +252,6 @@ jobs:
             /tmp/kiwi_compat_02b_guards.json
             /tmp/kiwi_compat_02b_knives.json
             /tmp/kiwi_compat_02b_knives-runs/
+            /tmp/kiwi_proj_02_guards.json
+            /tmp/kiwi_proj_02_knives.json
+            /tmp/kiwi_proj_02_knives-runs/
