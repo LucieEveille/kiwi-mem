@@ -68,6 +68,8 @@ TAG_DICTIONARY = (
     'rollback',          # project_memory_extract_enabled
     'listing',           # GET /debug/memories scope parameters
     'mcp-recent',        # public MCP get_recent
+    'mcp-search',        # the public MCP search tool asks for the global scope
+    'project-search',    # a search inside one project filters in SQL, not after a capped fetch
     'digest',            # manual daily digest and calendar day page
     'backup',            # /sync/export and /sync/import-backup
     'contrast',          # existing-memory comparison pool given to the model
@@ -947,11 +949,110 @@ async def t16_http_entry():
                   tags=['http', 'project-extract', 'project-material', 'project-save'])
 
 
+async def t17_search_scope():
+    """The search side of the same two rules: the public MCP tool is global, a project search is the project's."""
+    async with world(interval=9):
+        await project('pj2-a'); await project('pj2-b')
+        ids = {name: await dbtest._seed_memory(f'PJ2 found {name} mango', title=name, project_id=pid)
+               for name, pid in (('g1', None), ('g2', None), ('a1', 'pj2-a'), ('a2', 'pj2-a'), ('b1', 'pj2-b'))}
+
+        def gateway(*args, **kw):
+            kw.pop('transport', None)
+            return REAL_CLIENT(*args, transport=httpx.ASGITransport(app=app.app), **kw)
+
+        def shown(text):
+            return sorted(n for n in ids if f'PJ2 found {n} mango' in text)
+
+        with patch.object(httpx, 'AsyncClient', gateway):
+            blank = await mcp_server.search_memory(query='', limit=20)
+            worded = await mcp_server.search_memory(query='mango', limit=20)
+        equal('T-17', 'mcp-search', 'blank_query_lists_global_only', shown(blank), ['g1', 'g2'],
+              'FAIL', tags=['mcp-search'])
+        equal('T-17', 'mcp-search', 'blank_query_total_is_global', '共 2 条' in blank, True, 'FAIL', tags=['mcp-search'])
+        equal('T-17', 'mcp-search', 'worded_query_finds_global_only', shown(worded), ['g1', 'g2'], tags=['control'])
+        equal('T-17', 'mcp-search', 'worded_query_total_is_global', '共 2 条' in worded, True,
+              'FAIL', tags=['mcp-search'])
+
+        async def listed(**params):
+            status, body = await api('GET', '/debug/memories', params=params)
+            if status != 200 or not isinstance(body, dict) or 'memories' not in body:
+                return status, body.get('code') or body.get('error_code') if isinstance(body, dict) else None
+            return body['memories']
+
+        equal('T-17', 'blank-parameter', 'blank_scope_rejected', await listed(scope=''), (400, 'invalid_request'),
+              'FAIL', tags=['listing'])
+        equal('T-17', 'blank-parameter', 'blank_project_id_rejected', await listed(project_id=''),
+              (400, 'invalid_request'), 'FAIL', tags=['listing'])
+        equal('T-17', 'blank-parameter', 'blank_project_id_with_query_rejected',
+              await listed(q='mango', project_id=''), (400, 'invalid_request'), 'FAIL', tags=['listing'])
+
+    # More global hits than any fetch cap, all of them ranked above the project's two.
+    async with world(interval=9):
+        await project('pj2-a')
+        old = datetime.now(timezone.utc) - timedelta(days=400)
+        crowd = {name: await dbtest._seed_memory(f'PJ2 crowd {name} guava', project_id='pj2-a', created_at=old)
+                 for name in ('ca1', 'ca2')}
+        await sql("INSERT INTO memories (content, title, importance, is_permanent, source, project_id, memory_type, "
+                  "created_at) SELECT 'PJ2 crowd filler ' || g || ' guava', 'guava', 9, false, 'safety_test', NULL, "
+                  "'fragment', NOW() FROM generate_series(1, 230) g")
+        names = {v: k for k, v in crowd.items()}
+        rows = await listed(q='guava', project_id='pj2-a', limit=20, track_recall='true')
+        got = sorted(names.get(m['id'], 'global') for m in rows) if isinstance(rows, list) else rows
+        equal('T-17', 'crowded', 'project_hits_survive_many_global_hits', got, ['ca1', 'ca2'],
+              'FAIL', tags=['project-search'])
+        recalled = sorted(r['id'] for r in await sql('SELECT id FROM memories WHERE COALESCE(access_count, 0) > 0'))
+        equal('T-17', 'crowded', 'recall_recorded_only_on_returned_rows', recalled,
+              sorted(m['id'] for m in rows) if isinstance(rows, list) else rows, tags=['project-search'])
+        pages = [await listed(q='guava', project_id='pj2-a', limit=1, offset=n) for n in (0, 1, 2)]
+        equal('T-17', 'crowded', 'paging_walks_the_projects_hits',
+              [[names.get(m['id'], 'global') for m in page] if isinstance(page, list) else page for page in pages][2:]
+              + sorted(names.get(m['id'], 'global') for page in pages[:2] if isinstance(page, list) for m in page),
+              [[], 'ca1', 'ca2'], 'FAIL', tags=['project-search'])
+
+
+    # The same crowd through the vector route: no keyword matches, every row carries a current vector,
+    # and the global rows are the closer ones.
+    async with world(interval=9):
+        await project('pj2-a')
+        import embedding_versioning as ev
+        probe = ev.EmbeddingResult(vector=[1.0, 0.0], model_id='pj2-model', profile='pj2-profile', dim=2,
+                                   provider_id=None)
+
+        async def embedded(_text, *_, **__):
+            return probe
+
+        near = {name: await dbtest._seed_memory(f'PJ2 vector {name} lychee', project_id='pj2-a')
+                for name in ('va1', 'va2')}
+        await sql("INSERT INTO memories (content, title, importance, is_permanent, source, project_id, memory_type, "
+                  "created_at) SELECT 'PJ2 vector filler ' || g || ' lychee', '', 5, false, 'safety_test', NULL, "
+                  "'fragment', NOW() FROM generate_series(1, 230) g")
+        for row in await sql("SELECT id, COALESCE(title, '') AS title, content, project_id FROM memories"):
+            vector = '[0.6, 0.8]' if row['project_id'] else '[1.0, 0.0]'
+            await sql('UPDATE memories SET embedding = $1, embedding_profile = $2, embedding_model = $3, '
+                      'embedding_dim = 2, embedding_source_hash = $4 WHERE id = $5', vector, probe.profile,
+                      probe.model_id,
+                      ev.embedding_source_hash(ev.build_memory_embedding_text(row['title'], row['content'])), row['id'])
+        names = {v: k for k, v in near.items()}
+        with patch.object(database, 'get_embedding', embedded):
+            control = await listed(q='qqzzxx', limit=5)
+            rows = await listed(q='qqzzxx', project_id='pj2-a', limit=20)
+            both = await listed(q='lychee', project_id='pj2-a', limit=20)
+        equal('T-17', 'vector', 'fixture_vector_route_finds_rows', len(control) if isinstance(control, list) else control,
+              5, tags=['control'])
+        equal('T-17', 'vector', 'project_hits_survive_many_closer_global_hits',
+              sorted(names.get(m['id'], 'global') for m in rows) if isinstance(rows, list) else rows,
+              ['va1', 'va2'], 'FAIL', tags=['project-search'])
+        equal('T-17', 'vector', 'project_hits_survive_when_keywords_match_too',
+              sorted(names.get(m['id'], 'global') for m in both) if isinstance(both, list) else both,
+              ['va1', 'va2'], 'FAIL', tags=['project-search'])
+
+
 async def cases():
     for scenario in (t00_fixture, t01_global_material, t02_project_extracts, t03_two_projects,
                      t04_quarantine_and_unknown, t05_cadence, t06_moving_conversations, t07_manual_extraction,
                      t08_gate_off, t09_rollback_switch, t10_listing, t11_digest_and_day_page, t12_backup,
-                     t13_contrast_pool, t14_static, t15_reader_contract, t16_http_entry):
+                     t13_contrast_pool, t14_static, t15_reader_contract, t16_http_entry,
+                     t17_search_scope):
         await scenario()
 
 

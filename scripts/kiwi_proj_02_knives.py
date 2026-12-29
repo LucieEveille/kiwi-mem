@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KIWI-PROJ-02: forty-six AST mutations with an explicit must-fail set M and a tagged allowed set A.
+"""KIWI-PROJ-02: fifty-five AST mutations with an explicit must-fail set M and a tagged allowed set A.
 
 Every knife removes one piece of the ticket (a scope filter, a validation, a
 counter, a column) from a git-archive copy of HEAD and re-runs
@@ -28,9 +28,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'd7ba11e'
 GUARD = 'scripts/test_kiwi_proj_02.py'
-GROUPS = {f'T-{i:02d}' for i in range(17)}
+GROUPS = {f'T-{i:02d}' for i in range(18)}
 TAG_DICTIONARY = {'global-material', 'project-extract', 'project-material', 'project-save', 'cadence',
-                  'manual', 'gate-off', 'rollback', 'listing', 'mcp-recent', 'digest', 'backup',
+                  'manual', 'gate-off', 'rollback', 'listing', 'mcp-recent', 'mcp-search', 'project-search',
+                  'digest', 'backup',
                   'contrast', 'reader', 'static', 'http', 'control'}
 MUTATED = ('main.py', 'database.py', 'daily_digest.py', 'mcp_server.py', 'config.py',
            'admin-panel/js/config-schema.js')
@@ -51,6 +52,10 @@ GLOBAL_CORE = (ids('T-01', ('metadata', 'payload'), ['global_material_excludes_p
                + ['T-01/interval/global_window_is_global_turns'])
 PROJECT_CORE = ids('T-02', ('metadata', 'payload'), ['material_only_project_rows'])
 BAD_SCOPES = ('number', 'list', 'object', 'true', 'blank', 'too-long')
+PROJECT_SEARCH_KEYWORD = ids('T-17', ['crowded'], ['project_hits_survive_many_global_hits',
+                                                    'paging_walks_the_projects_hits'])
+PROJECT_SEARCH_VECTOR = ids('T-17', ['vector'], ['project_hits_survive_many_closer_global_hits',
+                                                 'project_hits_survive_when_keywords_match_too'])
 
 # Assertion IDs are fixed here; tags only ever widen the allowed set.
 CASES = {
@@ -123,15 +128,15 @@ CASES = {
     '23': spec('main.py', 'debug_memories', 'only_global Assign; scope=global ignored',
                ['T-10/scope=global/global_rows_and_count'] + ids('T-10', ['mcp'], ['public_recent_lists_global_only',
                                                                                 'public_recent_total_is_global']),
-               ['listing', 'mcp-recent']),
+               ['listing', 'mcp-recent', 'mcp-search']),
     '24': spec('main.py', 'debug_memories', 'only_project Assign; project_id ignored',
                ['T-10/project_id/that_project_rows_and_count', 'T-10/project_id/other_project',
-                'T-10/search/project_search_is_that_project'], ['listing']),
+                'T-10/search/project_search_is_that_project'], ['listing', 'project-search']),
     '25': spec('main.py', 'debug_memories', 'validation If test; conflicting or unknown scope accepted',
                ids('T-10', ['conflict'], ['global_scope_with_project_id_rejected', 'unknown_scope_rejected']), ['listing']),
     '26': spec('main.py', 'debug_memories', 'count_scope Assign; total counts every scope',
                ['T-10/scope=global/global_rows_and_count', 'T-10/project_id/that_project_rows_and_count',
-                'T-10/mcp/public_recent_total_is_global'], ['listing', 'mcp-recent']),
+                'T-10/mcp/public_recent_total_is_global'], ['listing', 'mcp-recent', 'mcp-search']),
     '27': spec('main.py', 'debug_memories', 'row dict project_id key removed',
                ['T-10/default/rows_carry_project_id'], ['listing']),
     '28': spec('mcp_server.py', 'get_recent', 'params Dict scope key removed',
@@ -194,7 +199,33 @@ CASES = {
     '46': spec('database.py', 'get_recent_conversation', 'SELECT ORDER BY; the window takes the oldest rows',
                ['T-15/limit/project_limit_takes_newest'], ['reader', 'global-material', 'project-material'],
                ['T-15/legacy/old_signature_reads_everything']),
+    # ---- search: the public MCP tool is global, a project search filters in SQL ----------
+    '47': spec('mcp_server.py', 'search_memory', 'params Dict scope key removed',
+               ids('T-17', ['mcp-search'], ['blank_query_lists_global_only', 'blank_query_total_is_global',
+                                            'worded_query_total_is_global']), ['mcp-search']),
+    '48': spec('main.py', 'debug_memories', 'search_memories Call project_only keyword removed',
+               ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD + PROJECT_SEARCH_VECTOR,
+               ['project-search', 'listing']),
+    '49': spec('database.py', '_keyword_search', 'project_only If test; keyword route keeps global rows',
+               ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD
+               + ['T-17/vector/project_hits_survive_when_keywords_match_too'], ['project-search', 'listing']),
+    '50': spec('database.py', '_vector_search', 'project_only If test; vector route keeps global rows',
+               PROJECT_SEARCH_VECTOR, ['project-search']),
+    '51': spec('database.py', 'search_memories', 'awaited _keyword_search Call project_only keyword removed',
+               ['T-10/search/project_search_is_that_project'] + PROJECT_SEARCH_KEYWORD, ['project-search', 'listing']),
+    '52': spec('database.py', 'search_memories', '_vector_search Call project_only keyword removed',
+               PROJECT_SEARCH_VECTOR, ['project-search']),
+    '53': spec('database.py', 'search_memories', 'gathered _keyword_search Call project_only keyword removed',
+               ['T-17/vector/project_hits_survive_when_keywords_match_too'], ['project-search']),
+    '54': spec('main.py', 'debug_memories', 'project_id == "" Compare; a blank project_id is read as absent',
+               ids('T-17', ['blank-parameter'], ['blank_project_id_rejected', 'blank_project_id_with_query_rejected']),
+               ['listing']),
+    '55': spec('main.py', 'debug_memories', 'allowed scope Tuple; a blank scope is read as absent',
+               ['T-17/blank-parameter/blank_scope_rejected'], ['listing']),
 }
+
+
+MISSING = object()
 
 
 class AnchorLost(RuntimeError):
@@ -494,6 +525,33 @@ def mutate(number, source):
                    and 'ORDER BY c.created_at DESC, c.id DESC' in v.value)
         part.value = part.value.replace('ORDER BY c.created_at DESC, c.id DESC', 'ORDER BY c.created_at ASC, c.id ASC')
         edits.append((node, text(changed)))
+    elif number == '47':
+        node = one(n for n in nodes if isinstance(n, ast.Dict)
+                   and [k.value for k in n.keys if isinstance(k, ast.Constant)] == ['q', 'limit', 'track_recall', 'scope'])
+        edits.append((node, "{'q': query, 'limit': limit, 'track_recall': 'true'}"))
+    elif number == '48':
+        call = one(c for c in calls(nodes, 'search_memories') if any(k.arg == 'project_only' for k in c.keywords))
+        edits.append((call, without_keyword(call, 'project_only')))
+    elif number in ('49', '50'):
+        branch = one(n for n in nodes if isinstance(n, ast.If) and isinstance(n.test, ast.Name)
+                     and n.test.id == 'project_only')
+        edits.append((branch.test, 'False'))
+    elif number in ('51', '53'):
+        awaited = {id(n.value) for n in nodes if isinstance(n, ast.Await)}
+        call = one(c for c in calls(nodes, '_keyword_search') if (id(c) in awaited) == (number == '51'))
+        edits.append((call, without_keyword(call, 'project_only')))
+    elif number == '52':
+        call = one(calls(nodes, '_vector_search'))
+        edits.append((call, without_keyword(call, 'project_only')))
+    elif number == '54':
+        node = one(n for n in nodes if isinstance(n, ast.Compare) and isinstance(n.left, ast.Name)
+                   and n.left.id == 'project_id' and len(n.ops) == 1 and isinstance(n.ops[0], ast.Eq)
+                   and isinstance(n.comparators[0], ast.Constant) and n.comparators[0].value == '')
+        edits.append((node, 'False'))
+    elif number == '55':
+        node = one(n for n in nodes if isinstance(n, ast.Tuple)
+                   and [getattr(e, 'value', MISSING) for e in n.elts] == [None, 'all', 'global'])
+        edits.append((node, "(None, '', 'all', 'global')"))
     else:
         raise ValueError('no mutation for ' + number)
     for node, expression in sorted(edits, key=lambda e: (e[0].lineno, e[0].col_offset), reverse=True):
