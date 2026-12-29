@@ -804,13 +804,13 @@ async def t08_bad_entries():
         equal('T-08', 'projects', 'receipt_counts', (body.get('projects'), dig(body, 'counts', 'projects')),
               (2, {'created': 2, 'overwritten': 0, 'unchanged': 0, 'rejected': 4, 'failed': 0}), 'FAIL',
               tags=['entries', 'receipt'])
-    message = [{'id': 'm1', 'role': 'user', 'content': 'hi'}]
-    conversations = [{'id': 'bk1-c1', 'title': 'BK1 good', 'messages': message}, 'BK1 text',
-                     {'title': 'BK1 no id', 'messages': message},
+    # Message IDs are unique across the whole table, so each conversation brings its own.
+    conversations = [{'id': 'bk1-c1', 'title': 'BK1 good', 'messages': [{'id': 'bk1-c1-m1', 'role': 'user', 'content': 'hi'}]},
+                     'BK1 text', {'title': 'BK1 no id', 'messages': [{'id': 'bk1-c2-m1', 'role': 'user', 'content': 'hi'}]},
                      {'id': 'bk1-c3', 'messages': [{'id': 'dup', 'role': 'user', 'content': 'a'},
                                                    {'id': 'dup', 'role': 'user', 'content': 'b'}]},
                      {'id': 'bk1-c4', 'messages': 'not a list'}, {'id': 'bk1-c5', 'messages': ['not an object']},
-                     {'id': 'bk1-c6', 'title': 'BK1 later', 'messages': message}]
+                     {'id': 'bk1-c6', 'title': 'BK1 later', 'messages': [{'id': 'bk1-c6-m1', 'role': 'user', 'content': 'hi'}]}]
     async with world():
         status, body = await restore(pack({'conversations.json': conversations,
                                            'memories.json': [{'content': 'BK1 after conversations'}]}))
