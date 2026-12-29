@@ -485,6 +485,13 @@ async def t03_idempotent():
         await seed_everything()
         blob, _members = await export_package()
         before = await memory_states()
+        # The self-check the upgrade notes tell an operator to run: preview a fresh export against its own database.
+        status, preview = await restore(blob, dry_run='true')
+        equal('T-03', 'same-database', 'preview_of_a_fresh_export_has_nothing_to_do',
+              (status, dig(preview, 'status'), dig(preview, 'counts', 'memories'), dig(preview, 'rejected_details'),
+               dig(preview, 'counts', 'conversations', 'unchanged'), dig(preview, 'counts', 'config', 'written')),
+              (200, 'preview', {'created': 0, 'updated': 0, 'unchanged': 10, 'duplicate': 0, 'rejected': 0, 'failed': 0},
+               [], 3, 0), 'FAIL', tags=['identity', 'preview', 'receipt'])
         status, body = await restore(blob)
         equal('T-03', 'same-database', 'no_second_copy', (status, await val('SELECT COUNT(*) FROM memories'),
                                                          await memory_states()), (200, 10, before), 'FAIL',
