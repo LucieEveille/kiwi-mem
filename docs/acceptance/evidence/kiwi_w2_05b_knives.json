@@ -1,15 +1,15 @@
 {
   "ticket": "W2-05b",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "97e17aa7ee1589e6d85b08e39dc3f93ffb350e40",
   "source_blobs": {
-    "database.py": "8708852180d26e3a99cc5393f5543426afdc0017",
+    "database.py": "3778aea10ff81323c5bc953eea1da9f399b9c79e",
     "tool_drawer.py": "dca86657bfda9be7cdea3813a9f3313806523bb9",
-    "mcp_server.py": "fe5468fb308ddc18b86b8d0a71a27cc5bc4d15e0",
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "mcp_server.py": "35f2b7d16957709f7914d8b5fad6478817c32897",
+    "main.py": "4594b0c41e718929e73bd51f79d84701eb6fc6a5",
     "daily_digest.py": "e1dcdd59d4180895bf15a933edefcb2ec44397a9",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "scripts/test_kiwi_safety_sync.py": "5ba48738bfe04a18e309a5f2e79d5f79b8860928",
-    "scripts/fixtures/kiwi_w2_05b_baseline.json": "68753532821687395f7e6d808f2574c8ca5c50fc",
+    "scripts/fixtures/kiwi_w2_05b_baseline.json": "4a534c9e7fe1c44802f97178a5e8e55faddb3cd6",
     "scripts/kiwi_w2_05b_knives.py": "cd673b9e851aeaee64ae28c6178641b72aea1de4"
   },
   "kind": "disposable PostgreSQL 16; frozen Stage A guards; mocked embeddings/model/HTTP",
@@ -51,7 +51,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "1fc4bdffdce24dc28478d157cd9d01e9c48d0479c559e8bc3858f807c52798c2",
+      "log_sha256": "ad7e1376439ca281fbed9510c7841b50789e22e6742abc97175239501a45f40e",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -104,8 +104,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "a8736effa1ec8e2656cca744d408bca5a95cfb2929c7bddd6330f58bd7e43443",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "9d8fc681abac3ab706f6a88a3e0e3b7200bea90662d8189fb876ffbdc073abea",
+      "restored_sha256": "b192a145980122d1966dd69eb212c7e21943985f0f82d0320f5cb025950b605a"
     },
     {
       "knife": "K-W5b-3",
@@ -130,7 +130,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "773fa90070dc11a640ebb247acf3148b10cff702de0aa2a8a4b50073c0b1c458",
+      "log_sha256": "acc4b458f46aa762a2535d37b63873a9e44ed85b66c260936ef68fd4261165be",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -156,7 +156,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "550ca383e6c88edfbd78016f6701ce0a6d8904ed3cbd9cdf6bd957a9e6409114",
+      "log_sha256": "8715ce422ad70aed7455e90e6d988cdfdf3188b8075b81a0a013f8ef745bc4ef",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -182,7 +182,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "7590744de94f75b75c15ef0d7826de46238b4f45329ba5cb3b212dda3bea2df2",
+      "log_sha256": "129ed95fd730981b9244bdc3bfa68902acde25737af99d18332f5421876af029",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -284,12 +284,12 @@
         }
       ],
       "counts": {
-        "PASS": 26,
-        "FAIL": 35,
+        "PASS": 28,
+        "FAIL": 33,
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "94f74039800d59714bbc78052471adcc426a9f104f2822d58445662fa2aa811e",
+      "log_sha256": "e5cd8c38e7dcf68452b0023bc45c31be72c8e162ce0822b648f3e16211d8a941",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -360,7 +360,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "430cdb430f13769805331a41a0c2e3f284affa5447934b2ea870bfcb2ea55d54",
+      "log_sha256": "0815a6c34ff48ec0257f759b7631d7de02f73a2260447ad0f9a69f53535d46a1",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -422,7 +422,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "ce4dcab8ac77d76a76b8541f92d370a98679a93ef8fb8960f369d8f836bdd153",
+      "log_sha256": "4263862531ac5e754eb1040e12020d084599c0758cd66df9d9e15ff45cc08a76",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -484,7 +484,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "77166a827558b445225cce4a595469b590e7afe308e4d5347492f08eb83ee6ec",
+      "log_sha256": "b63f690ecd23af1c0ce2ea534884f3880812eb0aa34689f61e6d25ed6c442076",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -519,8 +519,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "f6a42d612f49c761ab4bebd7f0ec27afd28eba849c92832322aabe36219987cb",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "237e4f12ad351b38d4bf80a010c6369c081297662d0b322c7854a30766442eea",
+      "restored_sha256": "b192a145980122d1966dd69eb212c7e21943985f0f82d0320f5cb025950b605a"
     },
     {
       "knife": "K-W5b-11",
@@ -545,8 +545,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "9e22239eb4808bf2b99efdc45c1ec688f47e21a6c133764e7b67e3b4c126bae4",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "078bb5b17699222f97918659fcbbf075104db566d5b12c280e41364c3cb59dd2",
+      "restored_sha256": "b192a145980122d1966dd69eb212c7e21943985f0f82d0320f5cb025950b605a"
     },
     {
       "knife": "K-W5b-12",
@@ -580,7 +580,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "79f29d9abbb0a2685f75a9cee5f73ac1e775537d2f638134ed76c592b0246c4d",
+      "log_sha256": "d74bdcfb42b52f58feb09ddc90bd8aec5c116d1790b217a92511f7b1a3d5d09d",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -615,7 +615,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "791b3d6e1b645213e577eb38aa24dc1ac6f6e57bdf033144b5c29aeddb44fce4",
+      "log_sha256": "100300969fe3c09d060d83ff940388c94f15fa2149315f5be2ac61a9aaca60e6",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     }
   ]

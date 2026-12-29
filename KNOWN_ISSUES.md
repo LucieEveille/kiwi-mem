@@ -168,3 +168,19 @@ Status scans are O(N). Native Anthropic format is excluded, but relay capability
 - 提取节拍为进程内计数，重启归零；多进程部署下各进程各自计数（全局节拍一直如此）。
 
 - Project conversations no longer reach global memory (integration branch, unreleased). No backfill of earlier leaks or of unextracted project turns. Project extraction requires the ledger gate; with it off, global extraction also reads unattributed turns but never a turn recorded as a project's. Project memories only accumulate (no per-project digest, cleanup or Dream). The panel cannot filter memories by project yet; the dashboard total spans every scope. Deleting a project keeps its memories. Calendar day pages read chat history by a conversation's current project, so a conversation moved out of a project brings its earlier project messages into later global day pages; extraction is unaffected. Cadence counters are per process and reset on restart.
+
+## KIWI-BACKUP-01
+
+- 「备份导出再恢复带不回原样」已在集成分支修复（未发布）；格式、恢复规则与回执见 [备份与恢复](docs/backup-and-restore.md)，升级、验证与回退见 [UPGRADING](docs/UPGRADING.md)。
+- 面板 ZIP 仍不是整库备份。包里没有：日历页、场景、提醒、评论、梦境日志、记忆之间的关联、压缩摘要、供应商与模型表、项目文件的分块与向量、记忆的向量本身。要带走这些请用数据库整库备份。把它们纳入 ZIP 是后续的票。
+- 恢复不生成向量。恢复后到「向量对齐」重建之前，新带回来的记忆只能被关键词搜到。
+- 包里有的对话和项目以备份为准整段换回：备份之后在那段对话里新增的消息会被删掉。恢复前可用 `dry_run=true` 看 `counts.conversations.overwritten` 与 `messages_dropped`。记忆不是这样：只改回包里点了名的那几条，其余不碰。
+- 一次恢复不是一个大事务。项目、每段对话、分类与记忆、配置、人设各自提交；中途失败后把同一个包再恢复一次即可，已经回来的显示为 `unchanged`。
+- 旧包（没有 `manifest.json`）能带回的只有它本来就装着的内容；没有身份号，按「同一个归属、同一个标题、同一段正文」认重复，所以两条内容完全相同的旧记忆恢复后只剩一条。
+- 分类按名字认，创建时间不随包走；目标库里的同名分类会被改成备份里的颜色、图标和排序。
+- 对话绑定的模型按「供应商名字 + 模型 ID」认。目标库里没有、或有不止一个同名供应商带着同名模型时不绑定，对话照样回来，回执 `notes.conversations_model_unbound` 计数。
+- 目标库已有一份不同的人设时默认保留；要换成备份里的需带 `overwrite_system_prompt=true`。只有面板里保存过的人设进包，文件或环境变量里的人设不进。
+- 管理面板备份页尚未跟进：仍只显示旧的几个计数，没有预览、没有被跳过条目的清单、没有「还没有向量」的提示、没有人设的选择。这些目前只在接口返回里。
+- `rejected_details` 最多列 100 条，超过时 `rejected_details_truncated` 为真；`counts` 始终完整。
+
+- The backup round trip is fixed on the integration branch (unreleased). The panel ZIP is still not a full dump: calendar pages, scenes, reminders, comments, dream logs, memory links, compression summaries, providers and models, project file chunks and the vectors themselves are not in it. Restore does not create vectors. Conversations and projects named in the package are replaced wholesale, while memories are set back one by one and unnamed rows are left alone. A restore is not one large transaction; re-running the same package is always safe. Packages without a manifest carry only what they always carried and are de-duplicated by project, title and content. Categories are matched by name and their creation time is not carried. A model binding that cannot be matched to exactly one provider model is dropped and counted. An existing different persona is kept unless overwriting is requested; only a persona saved in the panel is exported. The panel's backup page does not yet show the preview, the skipped entries, the missing-vector hint or the persona choice. `rejected_details` lists at most 100 entries.

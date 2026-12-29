@@ -1,16 +1,16 @@
 {
   "ticket": "LOCK-01",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "97e17aa7ee1589e6d85b08e39dc3f93ffb350e40",
   "source_blobs": {
-    "database.py": "8708852180d26e3a99cc5393f5543426afdc0017",
+    "database.py": "3778aea10ff81323c5bc953eea1da9f399b9c79e",
     "tool_drawer.py": "dca86657bfda9be7cdea3813a9f3313806523bb9",
-    "mcp_server.py": "fe5468fb308ddc18b86b8d0a71a27cc5bc4d15e0",
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "mcp_server.py": "35f2b7d16957709f7914d8b5fad6478817c32897",
+    "main.py": "4594b0c41e718929e73bd51f79d84701eb6fc6a5",
     "daily_digest.py": "e1dcdd59d4180895bf15a933edefcb2ec44397a9",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "scripts/test_kiwi_safety_sync.py": "5ba48738bfe04a18e309a5f2e79d5f79b8860928",
     "dream.py": "8c890788c15c46de65f246ca9a7db455a7288802",
-    "config.py": "18c9d2a7f3137fc1f04c71554557d81f1807f47e",
+    "config.py": "603f422f0fa53f6a7d3b71180c3a61012ff69ae6",
     "scripts/kiwi_lock_01_knives.py": "81195681b15956bb52401c3413166dd36e963ee8"
   },
   "kind": "disposable PostgreSQL 16; frozen Stage A guards; mocked embeddings/model/HTTP",
@@ -51,8 +51,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "99339c8fc25f86813c3741630083b4115649db7d63176a5a7e43d5b1b0c1fb73",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "4d41260f127bc917199a5ec024a72929aa86167421007ee46608e131bc065065",
+      "restored_sha256": "b192a145980122d1966dd69eb212c7e21943985f0f82d0320f5cb025950b605a"
     },
     {
       "knife": "K-LOCK-2",
@@ -76,8 +76,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "1a7f3f0e023cfdcbd68eded3d17aae8cce42c3172e2e4f18d5c415992f1c1239",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "89d209b038e54039da8cbf3675bab55ea21e48ee5e82b4eb7fb53ad00e911605",
+      "restored_sha256": "b192a145980122d1966dd69eb212c7e21943985f0f82d0320f5cb025950b605a"
     },
     {
       "knife": "K-LOCK-3",
@@ -101,8 +101,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "a08e191430a8818a3d0c96ee0eaf0811d574ad1723d1d816e1d8206c91bba1e2",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "d63fc303518bb431751de80363bc2cee0a0886c7006c9e6a49c0e68587082ffc",
+      "restored_sha256": "b192a145980122d1966dd69eb212c7e21943985f0f82d0320f5cb025950b605a"
     },
     {
       "knife": "K-LOCK-4",
@@ -126,7 +126,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "8b53e618cea7c2d9ee9e5fa2123f04c3e2b55fd8a7841fc6fecf89bf34f6b754",
+      "log_sha256": "497a5f0af8773b0d8db72f8a9b4bf16df89afaf1e865f23955c294e2ca19872a",
       "restored_sha256": "73e3f877b6aeaa8c3d4c30484d68b6a5ae4af054ca0a702df2a811f5696d3da7"
     },
     {
@@ -151,7 +151,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "06ce6f19c7acdf927777069220ad4b41bd786f0620335b8f109ff0fed2b2d421",
+      "log_sha256": "125cce5b3851802e596ab24679005fd3735820058abdb8cdf7f0c7dddfc2d218",
       "restored_sha256": "73e3f877b6aeaa8c3d4c30484d68b6a5ae4af054ca0a702df2a811f5696d3da7"
     },
     {
@@ -176,7 +176,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "47a1f7dc903b2f58185b08cdfd79968d62f84cc2eec67434075d89efb7f4737d",
+      "log_sha256": "2b76463a5a48a1f3f626d8d6d1c75eff3bfe2dffa8af1eb690da9887e36aea2f",
       "restored_sha256": "707dce557c80c4cb28b45a44c0cc23a7cdf76da5eb5abc32b75a55181d9c4286"
     },
     {
@@ -201,7 +201,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "f2e8859930aae28a277602c18b6c2fd24ce823ccca43e2d799afffe65f1f4d07",
+      "log_sha256": "7f3a501205484bfb391fad53b4ebac097b8938e5c29c2ae2c122876c9bc2bb1e",
       "restored_sha256": "707dce557c80c4cb28b45a44c0cc23a7cdf76da5eb5abc32b75a55181d9c4286"
     }
   ]

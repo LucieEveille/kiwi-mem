@@ -1,11 +1,11 @@
 {
   "ticket": "KIWI-SEC-01a",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "97e17aa7ee1589e6d85b08e39dc3f93ffb350e40",
   "source_blobs": {
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
-    "config.py": "18c9d2a7f3137fc1f04c71554557d81f1807f47e",
+    "config.py": "603f422f0fa53f6a7d3b71180c3a61012ff69ae6",
     "dream.py": "8c890788c15c46de65f246ca9a7db455a7288802",
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "main.py": "4594b0c41e718929e73bd51f79d84701eb6fc6a5",
     "scripts/kiwi_sec_01a_knives.py": "e1a9f46606fca7de31b5f6e380a63a9a574a2ff0",
     "scripts/test_kiwi_sec_01a.py": "cb889b988cd6b2ed09060b73265b8e042eb2c3c5",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8"

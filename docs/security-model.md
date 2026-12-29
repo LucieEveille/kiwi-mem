@@ -26,7 +26,7 @@
 
 恢复端是 `POST /sync/import-backup`。无 metadata 的旧包仍可导入，包括旧包显式保存的非空密钥。新包的空 secret 不覆盖已有 DB 值，也不新增空行遮住 env。非法或未知 metadata 版本在任何恢复写入前拒绝。旧导入器忽略新增文件，仍可读取新包中的其余数据。
 
-回执 `secrets_requiring_input` 只列出备份标记已配置、但恢复后的目标仍无有效值的 secret 键。供应商表本来就不在此 ZIP 内。本机制只排除 schema 标记的秘密配置，不识别用户自行贴进对话、提示词或其它正文的密钥；原始 SQL 备份仍需要严格保护。
+回执 `secrets_requiring_input` 只列出备份标记已配置、但恢复后的目标仍无有效值的 secret 键。供应商表本来就不在此 ZIP 内。KIWI-BACKUP-01 起包里新增 `manifest.json`、`memory_categories.json`、`system_prompt.json`，`backup_meta.json` 的格式与上述规则不变；清单里的 `config_database_keys` 只列键名，不含任何值。人设正文随包导出，它和对话、记忆一样属于用户内容，不属于 schema 标记的 secret。完整格式与恢复规则见 [备份与恢复](backup-and-restore.md)。本机制只排除 schema 标记的秘密配置，不识别用户自行贴进对话、提示词或其它正文的密钥；原始 SQL 备份仍需要严格保护。
 
 ## 出站与失败响应
 

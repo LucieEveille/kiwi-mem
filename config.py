@@ -284,8 +284,12 @@ def _safe_log_value(key: str, value: str) -> str:
     return value
 
 
-async def set_config(key: str, value: str) -> bool:
-    """设置配置值（存入数据库，带类型验证）"""
+def config_value_acceptable(key: str, value: str) -> bool:
+    """这个配置项收不收这个值——set_config 写库前的全部检查，单独拿出来。
+
+    备份恢复的预览要在**不写库**的前提下回答「这一项会不会被拒收」，
+    所以检查和写入必须是同一份代码，不能各写一遍。
+    """
     if key not in CONFIG_SCHEMA:
         return False
 
@@ -306,7 +310,14 @@ async def set_config(key: str, value: str) -> bool:
     # 枚举值校验：非法值直接拒绝，不再悄悄按默认跑
     if key in _ENUM_VALUES and value not in _ENUM_VALUES[key]:
         return False
-    
+    return True
+
+
+async def set_config(key: str, value: str) -> bool:
+    """设置配置值（存入数据库，带类型验证）"""
+    if not config_value_acceptable(key, value):
+        return False
+
     pool = await get_pool()
     async with pool.acquire() as conn:
         await conn.execute("""
