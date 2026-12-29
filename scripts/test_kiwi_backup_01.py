@@ -786,6 +786,12 @@ async def t08_bad_entries():
             if code:
                 equal('T-08', 'memory:' + name, 'skipped_and_named', named.get(index), code, 'FAIL',
                       tags=['entries', 'receipt'])
+        # The receipt is read by people: every skipped entry carries a sentence, never just its code again.
+        sentences = [(d.get('code'), d.get('error')) for d in body.get('rejected_details') or []]
+        equal('T-08', 'memories', 'every_skipped_entry_says_why_in_words',
+              (len(sentences), [code for code, error in sentences
+                                if not isinstance(error, str) or not error.strip() or error == code]),
+              (sum(1 for _n, _e, code in BAD_MEMORIES if code), []), 'FAIL', tags=['entries', 'receipt'])
         equal('T-08', 'memories', 'only_bad_entries_are_named', sorted(named),
               [i for i, (_n, _e, code) in enumerate(BAD_MEMORIES) if code], 'FAIL', tags=['entries', 'receipt'])
         equal('T-08', 'memories', 'bad_scope_never_becomes_global',
