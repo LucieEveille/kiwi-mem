@@ -207,13 +207,14 @@ Note: 1.7.0's `requirements.txt` did not pin the mcp version, so a self-built 1.
 
 **这一节给谁看。** 用过「项目」功能的部署、用外部 MCP 客户端读记忆的部署、用 `/sync/export` 做备份的部署。没用过项目、也不用上面两样的部署，升级后行为不变，可以跳过。
 
-**升级后变了什么（五件事）。**
+**升级后变了什么（六件事）。**
 
 1. 全局记忆只从全局对话里提取。项目里说的话不再被整理成全局记忆。这一条没有开关。
 2. 项目里的对话开始自动提取记忆，存进本项目，只在本项目里可见。会多出模型调用：每个项目每攒够 `extract_interval` 轮提取一次，和全局各算各的。
 3. 公共 MCP（`/memory/mcp`）的 `get_recent` 和 `search_memory` 只看全局记忆（两个工具的请求都带上全局范围），回复里的「共 N 条」数的也是全局记忆。以前 `get_recent` 会把所有项目的记忆一起列出来。
 4. `/sync/export` 导出的 `memories.json` 每条多一个 `project_id` 键（全局为 `null`）。`/sync/import-backup` 按这个键放回原项目。
 5. `GET /debug/memories` 多两个可选参数：`scope=global`（只看全局）、`project_id=<项目 ID>`（只看该项目）；每条返回多一个 `project_id` 字段。不带参数时和以前一样（列表是全部归属，搜索只搜全局）。带 `project_id` 搜索（`q=`）只在该项目内检索。参数给了但值为空（`scope=`、`project_id=`）返回 400，不当作没给。
+6. `GET /debug/memories` 带搜索词（`q=`）又带 `category_id` 或 `min_importance` 时，这两个条件写进查询里。以前是先取出前几条再筛，排在前面的其它分类（或重要度不够的）记忆会把要找的挤掉，结果比实际少，甚至是空的。全局搜索和项目内搜索都是这样修的；同样的请求现在可能返回比以前多的结果。
 
 **不需要做的事。** 不需要迁移数据库，不需要改配置，不需要重建向量。没有新的环境变量。
 
@@ -268,12 +269,14 @@ curl -s -X POST "$KIWI/admin/extract-now" -H 'Content-Type: application/json' \
 - 项目里的记忆目前只增不减：没有项目内的每日整理、清理和 Dream。重复和矛盾仍会在保存时处理，其余靠面板手动删除。
 - 管理面板的记忆页还不能按项目筛选，也不显示一条记忆属于哪个项目；接口已支持（见第 5 条）。仪表盘的记忆总数是全部归属之和。
 - 删除项目不会删除它的记忆；这些记忆不再被任何对话读到，但仍在库里并计入总数。
+- `GET /debug/memories` 搜索时带 `offset` 翻页并要求记召回（`track_recall=true`）：被翻过去的前几条也会记一次召回。这是原有行为，本次没有改；不带 `offset` 时只给返回的那几条记。
+- `GET /debug/memories` 搜索时返回的 `total_memories` 不是命中条数，是记忆总数（原有行为）：按 `scope`、`project_id`、`category_id` 数，这三个都没带时是全部归属之和；搜索词和 `min_importance` 不影响这个数。
 
 **English.**
 
 *Who needs this section:* deployments that use projects, read memories through an external MCP client, or back up with `/sync/export`. Others see no behaviour change.
 
-*What changes.* (1) Global memory is extracted from global conversations only; nothing said inside a project becomes a global memory, and no switch disables this. (2) Project conversations are now extracted into their own project and are visible only there; this adds model calls, one extraction per project every `extract_interval` turns, counted separately from the global cadence. (3) The public MCP `get_recent` and `search_memory` (`/memory/mcp`) read global memories only (both requests carry the global scope), and the total they report counts global memories; `get_recent` used to list every project's memories too. (4) Each entry of `memories.json` in `/sync/export` carries a `project_id` key (`null` for global) and `/sync/import-backup` restores it. (5) `GET /debug/memories` accepts optional `scope=global` and `project_id=<id>`, and every row has a `project_id` field; without parameters it behaves as before. A search (`q=`) with `project_id` searches that project only, and a parameter that is present but blank is refused with 400.
+*What changes.* (1) Global memory is extracted from global conversations only; nothing said inside a project becomes a global memory, and no switch disables this. (2) Project conversations are now extracted into their own project and are visible only there; this adds model calls, one extraction per project every `extract_interval` turns, counted separately from the global cadence. (3) The public MCP `get_recent` and `search_memory` (`/memory/mcp`) read global memories only (both requests carry the global scope), and the total they report counts global memories; `get_recent` used to list every project's memories too. (4) Each entry of `memories.json` in `/sync/export` carries a `project_id` key (`null` for global) and `/sync/import-backup` restores it. (5) `GET /debug/memories` accepts optional `scope=global` and `project_id=<id>`, and every row has a `project_id` field; without parameters it behaves as before. A search (`q=`) with `project_id` searches that project only, and a parameter that is present but blank is refused with 400. (6) A search (`q=`) narrowed by `category_id` or `min_importance` now applies both inside the query; it used to filter the page after it was cut, so higher-ranked rows of other categories or of lower importance could push the wanted rows out. This holds for global and project searches, and the same request may now return more rows than before.
 
 *Nothing to migrate:* no schema change, no configuration change, no re-embedding, no new environment variable.
 
