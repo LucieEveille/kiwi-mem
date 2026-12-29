@@ -1,18 +1,18 @@
 {
   "ticket": "KIWI-PROJ-02",
   "base": "d7ba11e",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
   "source_blobs": {
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
-    "database.py": "8708852180d26e3a99cc5393f5543426afdc0017",
+    "main.py": "c8725ef2800929e3002478542299878e9784273b",
+    "database.py": "b6377ecd13a6de8be1489364dddfd1146a59db0b",
     "daily_digest.py": "e1dcdd59d4180895bf15a933edefcb2ec44397a9",
-    "mcp_server.py": "fe5468fb308ddc18b86b8d0a71a27cc5bc4d15e0",
+    "mcp_server.py": "35f2b7d16957709f7914d8b5fad6478817c32897",
     "config.py": "18c9d2a7f3137fc1f04c71554557d81f1807f47e",
     "admin-panel/js/config-schema.js": "9cecf288f9c4696184902a135aad69105c6d3520",
-    "scripts/test_kiwi_proj_02.py": "22417ce119d7120a066953f0ad9caa35cb635284",
-    "scripts/kiwi_proj_02_knives.py": "9df4ac292e91924e02eb24ea7c5e6f96e23e96b6",
+    "scripts/test_kiwi_proj_02.py": "09c6abe7ee5a480e6663afcb1a27c286f8e69eac",
+    "scripts/kiwi_proj_02_knives.py": "99df24f423e95981b006722f0e6549e75a9be28e",
     "scripts/test_kiwi_safety_sync.py": "5ba48738bfe04a18e309a5f2e79d5f79b8860928",
-    "scripts/fixtures/kiwi_w2_05b_baseline.json": "68753532821687395f7e6d808f2574c8ca5c50fc",
+    "scripts/fixtures/kiwi_w2_05b_baseline.json": "0c4c201f26a480ad4bf31b27aa4d4b98be711158",
     ".github/workflows/ci.yml": "7861dad62626d1592f65e4ebc42a8978f2d573fc"
   },
   "knives": [
@@ -360,7 +360,11 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1220,7 +1224,8 @@
       "explicit_A": [],
       "A_tags": [
         "listing",
-        "mcp-recent"
+        "mcp-recent",
+        "mcp-search"
       ],
       "returncode": 1,
       "behavioural": true,
@@ -1228,7 +1233,10 @@
       "actual_FAIL": [
         "T-10/mcp/public_recent_lists_global_only",
         "T-10/mcp/public_recent_total_is_global",
-        "T-10/scope=global/global_rows_and_count"
+        "T-10/scope=global/global_rows_and_count",
+        "T-17/mcp-search/blank_query_lists_global_only",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global"
       ],
       "A": [
         "T-10/conflict/global_scope_with_project_id_rejected",
@@ -1239,7 +1247,14 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/mcp-search/blank_query_lists_global_only",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1259,7 +1274,9 @@
       ],
       "explicit_A": [],
       "A_tags": [
-        "listing"
+        "listing",
+        "project-search",
+        "narrow-search"
       ],
       "returncode": 1,
       "behavioural": true,
@@ -1267,7 +1284,22 @@
       "actual_FAIL": [
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
       ],
       "A": [
         "T-10/conflict/global_scope_with_project_id_rejected",
@@ -1276,7 +1308,38 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1302,7 +1365,10 @@
       "environmental": [],
       "actual_FAIL": [
         "T-10/conflict/global_scope_with_project_id_rejected",
-        "T-10/conflict/unknown_scope_rejected"
+        "T-10/conflict/unknown_scope_rejected",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected"
       ],
       "A": [
         "T-10/conflict/global_scope_with_project_id_rejected",
@@ -1311,7 +1377,11 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1332,7 +1402,8 @@
       "explicit_A": [],
       "A_tags": [
         "listing",
-        "mcp-recent"
+        "mcp-recent",
+        "mcp-search"
       ],
       "returncode": 1,
       "behavioural": true,
@@ -1341,7 +1412,9 @@
         "T-10/mcp/public_recent_total_is_global",
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
-        "T-10/scope=global/global_rows_and_count"
+        "T-10/scope=global/global_rows_and_count",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global"
       ],
       "A": [
         "T-10/conflict/global_scope_with_project_id_rejected",
@@ -1352,7 +1425,14 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/mcp-search/blank_query_lists_global_only",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1385,7 +1465,11 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1925,7 +2009,9 @@
         "T-16/global/entry_reaches_background_work",
         "T-16/global/material_excludes_project_rows",
         "T-16/project:metadata/extracts_into_project",
-        "T-16/project:payload/extracts_into_project"
+        "T-16/project:payload/extracts_into_project",
+        "T-17/mcp-search/worded_query_finds_global_only",
+        "T-17/vector/fixture_vector_route_finds_rows"
       ],
       "anchors": 1,
       "status": "RED",
@@ -1995,7 +2081,8 @@
         "T-10/default/rows_carry_project_id",
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
-        "T-10/scope=all/every_scope"
+        "T-10/scope=all/every_scope",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "A": [
         "T-10/conflict/global_scope_with_project_id_rejected",
@@ -2004,7 +2091,11 @@
         "T-10/project_id/other_project",
         "T-10/project_id/that_project_rows_and_count",
         "T-10/scope=global/global_rows_and_count",
-        "T-10/search/project_search_is_that_project"
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/vectors-on/padded_project_id_is_another_project"
       ],
       "anchors": 1,
       "status": "RED",
@@ -2317,6 +2408,1617 @@
       "identity_sets_equal": true,
       "missing_M": [],
       "outside_M_A": []
+    },
+    {
+      "id": "K-47",
+      "file": "mcp_server.py",
+      "scope": "search_memory",
+      "locator": "params Dict scope key removed",
+      "M": [
+        "T-17/mcp-search/blank_query_lists_global_only",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "mcp-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/mcp-search/blank_query_lists_global_only",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global"
+      ],
+      "A": [
+        "T-17/mcp-search/blank_query_lists_global_only",
+        "T-17/mcp-search/blank_query_total_is_global",
+        "T-17/mcp-search/worded_query_total_is_global"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-48",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "search_memories Call project_only keyword removed",
+      "M": [
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "listing",
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-49",
+      "file": "database.py",
+      "scope": "_keyword_search",
+      "locator": "project_only If test; keyword route keeps global rows",
+      "M": [
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "listing",
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-50",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "project_only If test; vector route keeps global rows",
+      "M": [
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-51",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "awaited _keyword_search Call project_only keyword removed",
+      "M": [
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "listing",
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-10/search/project_search_is_that_project",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-52",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "_vector_search Call project_only keyword removed",
+      "M": [
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-53",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "gathered _keyword_search Call project_only keyword removed",
+      "M": [
+        "T-17/vector/project_hits_survive_when_keywords_match_too"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-54",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "project_id == \"\" Compare; a blank project_id is read as absent",
+      "M": [
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/vectors-on/padded_project_id_is_another_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-55",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "allowed scope Tuple; a blank scope is read as absent",
+      "M": [
+        "T-17/blank-parameter/blank_scope_rejected"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/blank-parameter/blank_scope_rejected"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/vectors-on/padded_project_id_is_another_project"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-56",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "project search limit keyword; fetches a fixed 200 instead of the page",
+      "M": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-57",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "project search Await; capped global-plus-project fetch filtered afterwards",
+      "M": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-58",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "global SELECT loses its scope filter; the vector route returns every scope",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/vectors-on/listing_search_stays_global",
+        "T-17/vectors-on/tool_search_stays_global"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "vector-scope"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/vectors-on/listing_search_stays_global",
+        "T-17/vectors-on/tool_search_stays_global"
+      ],
+      "A": [
+        "T-17/vectors-on/listing_search_stays_global",
+        "T-17/vectors-on/search_without_project_only_is_global_plus_project",
+        "T-17/vectors-on/tool_search_stays_global"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-59",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "_rrf_merge final_limit; the merged route returns the whole candidate pool",
+      "M": [
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-60",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "vec_results Subscript; the vector-only branch returns the whole pool",
+      "M": [
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-61",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "kw_results Subscript; the keyword-only branch returns the whole pool",
+      "M": [
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-62",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "only_project Assign; the project id is trimmed before it is used",
+      "M": [
+        "T-17/vectors-on/padded_project_id_is_another_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search",
+        "listing"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/vectors-on/padded_project_id_is_another_project"
+      ],
+      "A": [
+        "T-10/conflict/global_scope_with_project_id_rejected",
+        "T-10/conflict/unknown_scope_rejected",
+        "T-10/default/rows_carry_project_id",
+        "T-10/project_id/other_project",
+        "T-10/project_id/that_project_rows_and_count",
+        "T-10/scope=global/global_rows_and_count",
+        "T-10/search/project_search_is_that_project",
+        "T-17/blank-parameter/blank_project_id_rejected",
+        "T-17/blank-parameter/blank_project_id_with_query_rejected",
+        "T-17/blank-parameter/blank_scope_rejected",
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-63",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "gathered _keyword_search query; a project search with vectors skips keywords",
+      "M": [
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-64",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "narrow Dict category_id value; the handler stops passing the category",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-65",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "narrow Dict min_importance value; the handler stops passing the importance",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-66",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "awaited _keyword_search Call loses **narrow",
+      "M": [
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-67",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "_vector_search Call loses **narrow",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-68",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "gathered _keyword_search Call loses **narrow",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-69",
+      "file": "database.py",
+      "scope": "_keyword_search",
+      "locator": "category_id If test; the keyword route ignores the category",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-70",
+      "file": "database.py",
+      "scope": "_keyword_search",
+      "locator": "min_importance If test; the keyword route ignores the importance",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-71",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "category_id If test; the vector route ignores the category",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-72",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "min_importance If test; the vector route ignores the importance",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-73",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "project SELECT loses {narrow_sql}",
+      "M": [
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-74",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "global SELECT loses {narrow_sql}",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-75",
+      "file": "database.py",
+      "scope": "_keyword_search",
+      "locator": "SELECT loses {narrow_clause}",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-76",
+      "file": "database.py",
+      "scope": "search_memories",
+      "locator": "project_only-without-project If test; falls back to a global search",
+      "M": [
+        "T-17/direct/project_only_without_a_project_is_refused"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "project-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/direct/project_only_without_a_project_is_refused"
+      ],
+      "A": [
+        "T-17/crowded/one_row_page_records_recall_on_that_row_only",
+        "T-17/crowded/paging_walks_the_projects_hits",
+        "T-17/crowded/project_hits_survive_many_global_hits",
+        "T-17/crowded/recall_recorded_only_on_returned_rows",
+        "T-17/direct/project_only_without_a_project_is_refused",
+        "T-17/vector/project_hits_survive_many_closer_global_hits",
+        "T-17/vector/project_hits_survive_when_keywords_match_too",
+        "T-17/vectors-on/keyword_only_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/merged_page_is_one_row_and_recall_is_that_row",
+        "T-17/vectors-on/padded_project_id_is_another_project",
+        "T-17/vectors-on/project_search_finds_the_row_without_a_vector",
+        "T-17/vectors-on/vector_only_page_is_one_row_and_recall_is_that_row"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-77",
+      "file": "main.py",
+      "scope": "debug_memories",
+      "locator": "global search Await; category and importance filtered after the page is cut",
+      "M": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "narrow-search"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows"
+      ],
+      "A": [
+        "T-17/narrow-vectors/both_routes_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/both_routes_project_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_global_importance_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_category_hits_survive_the_rest",
+        "T-17/narrow-vectors/vector_route_project_importance_hits_survive_the_rest",
+        "T-17/narrow/global_category_hits_survive_the_rest",
+        "T-17/narrow/global_category_recall_is_the_returned_rows",
+        "T-17/narrow/global_importance_hits_survive_the_rest",
+        "T-17/narrow/global_importance_recall_is_the_returned_rows",
+        "T-17/narrow/project_category_hits_survive_the_rest",
+        "T-17/narrow/project_category_recall_is_the_returned_rows",
+        "T-17/narrow/project_importance_hits_survive_the_rest",
+        "T-17/narrow/project_importance_recall_is_the_returned_rows"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
+    },
+    {
+      "id": "K-78",
+      "file": "database.py",
+      "scope": "_vector_search",
+      "locator": "project_filter literal; a search that is not project-only loses the global rows",
+      "M": [
+        "T-17/vectors-on/search_without_project_only_is_global_plus_project"
+      ],
+      "explicit_A": [],
+      "A_tags": [
+        "vector-scope"
+      ],
+      "returncode": 1,
+      "behavioural": true,
+      "environmental": [],
+      "actual_FAIL": [
+        "T-17/vectors-on/search_without_project_only_is_global_plus_project"
+      ],
+      "A": [
+        "T-17/vectors-on/listing_search_stays_global",
+        "T-17/vectors-on/search_without_project_only_is_global_plus_project",
+        "T-17/vectors-on/tool_search_stays_global"
+      ],
+      "anchors": 1,
+      "status": "RED",
+      "identity_sets_equal": true,
+      "missing_M": [],
+      "outside_M_A": []
     }
   ],
   "preflight": {
@@ -2324,12 +4026,12 @@
     "complete": true,
     "green": true,
     "counts": {
-      "PASS": 71,
+      "PASS": 79,
       "FAIL": 0,
       "ERROR": 0
     },
     "assertion_counts": {
-      "PASS": 132,
+      "PASS": 171,
       "FAIL": 0,
       "ERROR": 0
     }
@@ -2339,7 +4041,7 @@
   "temporary_sources_restored": true,
   "status": "PASS",
   "counts": {
-    "RED": 46
+    "RED": 78
   },
   "checkout_clean_after": true
 }

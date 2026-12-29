@@ -1,10 +1,10 @@
 {
   "ticket": "COMPAT-02-B",
   "base": "a1b01a4b50f27d27bd165a4b359b4497c97e303d",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
   "source_blobs": {
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
-    "database.py": "8708852180d26e3a99cc5393f5543426afdc0017",
+    "main.py": "c8725ef2800929e3002478542299878e9784273b",
+    "database.py": "b6377ecd13a6de8be1489364dddfd1146a59db0b",
     "config.py": "18c9d2a7f3137fc1f04c71554557d81f1807f47e",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",

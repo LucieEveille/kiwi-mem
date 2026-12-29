@@ -1,8 +1,8 @@
 {
   "ticket": "ENC-01",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
   "source_blobs": {
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "main.py": "c8725ef2800929e3002478542299878e9784273b",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "anthropic_adapter.py": "9971f885a2cecbd6a1040b3cc371d8a6d85d14a7",
     "scripts/test_kiwi_out_01.py": "d90caa7b47894069f39ada85729117e0c25fe05a",
@@ -43,7 +43,7 @@
         "ERROR": 0
       },
       "restored_sha256": {
-        "main.py": "d3d3afeb11c82b40ba682b8e66724da5f929eb3f38a247ee940d0a930dff4ec9"
+        "main.py": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c"
       }
     },
     {
@@ -99,7 +99,7 @@
         "ERROR": 0
       },
       "restored_sha256": {
-        "main.py": "d3d3afeb11c82b40ba682b8e66724da5f929eb3f38a247ee940d0a930dff4ec9",
+        "main.py": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c",
         "anthropic_adapter.py": "6443665e232321ce8bad9f0e4c5db03fed2e547d20d7e3dede58c8e98abf0cdb"
       }
     },
@@ -127,7 +127,7 @@
         "ERROR": 0
       },
       "restored_sha256": {
-        "main.py": "d3d3afeb11c82b40ba682b8e66724da5f929eb3f38a247ee940d0a930dff4ec9",
+        "main.py": "3a1a24b4ec1b32aa484f606a70651c74635b98ef03a85a5bb610c9f58e0df63c",
         "anthropic_adapter.py": "6443665e232321ce8bad9f0e4c5db03fed2e547d20d7e3dede58c8e98abf0cdb"
       }
     }

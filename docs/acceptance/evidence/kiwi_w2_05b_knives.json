@@ -1,15 +1,15 @@
 {
   "ticket": "W2-05b",
-  "head": "9e2c073214ae27dbd6aab82b4c56feaaae8c49a0",
+  "head": "c749d52b8bcf11b031f42d47ba7277a74682c196",
   "source_blobs": {
-    "database.py": "8708852180d26e3a99cc5393f5543426afdc0017",
+    "database.py": "b6377ecd13a6de8be1489364dddfd1146a59db0b",
     "tool_drawer.py": "dca86657bfda9be7cdea3813a9f3313806523bb9",
-    "mcp_server.py": "fe5468fb308ddc18b86b8d0a71a27cc5bc4d15e0",
-    "main.py": "76990035103e94778a4ccc549aeab443c7a71874",
+    "mcp_server.py": "35f2b7d16957709f7914d8b5fad6478817c32897",
+    "main.py": "c8725ef2800929e3002478542299878e9784273b",
     "daily_digest.py": "e1dcdd59d4180895bf15a933edefcb2ec44397a9",
     "security.py": "b398ee6bd03e7c3d00ddd893dd3aaac2ed763dd8",
     "scripts/test_kiwi_safety_sync.py": "5ba48738bfe04a18e309a5f2e79d5f79b8860928",
-    "scripts/fixtures/kiwi_w2_05b_baseline.json": "68753532821687395f7e6d808f2574c8ca5c50fc",
+    "scripts/fixtures/kiwi_w2_05b_baseline.json": "0c4c201f26a480ad4bf31b27aa4d4b98be711158",
     "scripts/kiwi_w2_05b_knives.py": "cd673b9e851aeaee64ae28c6178641b72aea1de4"
   },
   "kind": "disposable PostgreSQL 16; frozen Stage A guards; mocked embeddings/model/HTTP",
@@ -51,7 +51,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "1fc4bdffdce24dc28478d157cd9d01e9c48d0479c559e8bc3858f807c52798c2",
+      "log_sha256": "d4fc3d892d16f4030df4e1850ba1a4d279a459bf73c3217404067a9258856463",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -104,8 +104,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "a8736effa1ec8e2656cca744d408bca5a95cfb2929c7bddd6330f58bd7e43443",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "486f6c96b5e186b1dcdce52e827035c1073323e81719f5f1b04c939871ebf3db",
+      "restored_sha256": "4bfb01f2b3de58cf6465937e62688b6d34d758d2be158ec36c38449656e6d36e"
     },
     {
       "knife": "K-W5b-3",
@@ -130,7 +130,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "773fa90070dc11a640ebb247acf3148b10cff702de0aa2a8a4b50073c0b1c458",
+      "log_sha256": "4acce908f20a9203d488dc6726085d37b983200d8f49b2244a8b6ba19f7109b7",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -156,7 +156,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "550ca383e6c88edfbd78016f6701ce0a6d8904ed3cbd9cdf6bd957a9e6409114",
+      "log_sha256": "a306547846e3137a09954bdde8eec7cba71e704a9f3ea93b4fa8a1786c21db89",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -182,7 +182,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "7590744de94f75b75c15ef0d7826de46238b4f45329ba5cb3b212dda3bea2df2",
+      "log_sha256": "ea91e87a08544104e933a663f58d246107a239f7ed0abca11a0e96d54b66f40b",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -284,12 +284,12 @@
         }
       ],
       "counts": {
-        "PASS": 26,
-        "FAIL": 35,
+        "PASS": 28,
+        "FAIL": 33,
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "94f74039800d59714bbc78052471adcc426a9f104f2822d58445662fa2aa811e",
+      "log_sha256": "9ec097ba17227271398a42aa089726fb0d4f9eceb60fe1b00f5c816b4e8902a1",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -360,7 +360,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "430cdb430f13769805331a41a0c2e3f284affa5447934b2ea870bfcb2ea55d54",
+      "log_sha256": "86301dc33b2f3fda5cede1006310d392c45d2bcb36141543340fb6c1a0f0e27b",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -422,7 +422,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "ce4dcab8ac77d76a76b8541f92d370a98679a93ef8fb8960f369d8f836bdd153",
+      "log_sha256": "0679b852c8b04f8fac8a6193174a18533de15967eccce11913b5c85eec3dac32",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -484,7 +484,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "77166a827558b445225cce4a595469b590e7afe308e4d5347492f08eb83ee6ec",
+      "log_sha256": "9554f92716e9771413d7a35f1a41dbf23249e034806bb96460ad46afb429287b",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
@@ -519,8 +519,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "f6a42d612f49c761ab4bebd7f0ec27afd28eba849c92832322aabe36219987cb",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "2b5fdeca3db4005e3a4ad9dbd06c0c45404b620df58d0e1cc673e8c498f5c9f6",
+      "restored_sha256": "4bfb01f2b3de58cf6465937e62688b6d34d758d2be158ec36c38449656e6d36e"
     },
     {
       "knife": "K-W5b-11",
@@ -545,8 +545,8 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "9e22239eb4808bf2b99efdc45c1ec688f47e21a6c133764e7b67e3b4c126bae4",
-      "restored_sha256": "b1c7e4a96e3cc10ba1f5f6416b1418234755cd73cd14b1ba58e969ddd6e88db6"
+      "log_sha256": "a712e9de5358bdb33afa0fc403bf97555a93a25a2ab3b397f5798c8d8b3fe77c",
+      "restored_sha256": "4bfb01f2b3de58cf6465937e62688b6d34d758d2be158ec36c38449656e6d36e"
     },
     {
       "knife": "K-W5b-12",
@@ -580,7 +580,7 @@
         "ERROR": 0
       },
       "exit_code": 1,
-      "log_sha256": "79f29d9abbb0a2685f75a9cee5f73ac1e775537d2f638134ed76c592b0246c4d",
+      "log_sha256": "abeca335761853ba887f5b50f66bf9064296c97eae19e93fc706b06f9c5f34aa",
       "restored_sha256": "abe0b491534fc38cc574f9f3dd370d119277933b24b163ea50941f1855fdabac"
     },
     {
