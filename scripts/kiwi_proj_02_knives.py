@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KIWI-PROJ-02: seventy-eight AST mutations with an explicit must-fail set M and a tagged allowed set A.
+"""KIWI-PROJ-02: one hundred and one AST mutations with an explicit must-fail set M and a tagged allowed set A.
 
 Every knife removes one piece of the ticket (a scope filter, a validation, a
 counter, a column) from a git-archive copy of HEAD and re-runs
@@ -28,12 +28,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'd7ba11e'
 GUARD = 'scripts/test_kiwi_proj_02.py'
-GROUPS = {f'T-{i:02d}' for i in range(18)}
+GROUPS = {f'T-{i:02d}' for i in range(19)}
 TAG_DICTIONARY = {'global-material', 'project-extract', 'project-material', 'project-save', 'cadence',
                   'manual', 'gate-off', 'rollback', 'listing', 'mcp-recent', 'mcp-search', 'project-search',
                   'vector-scope', 'narrow-search',
                   'digest', 'backup',
-                  'contrast', 'reader', 'static', 'http', 'control'}
+                  'contrast', 'reader', 'static', 'http', 'regenerate', 'control'}
 MUTATED = ('main.py', 'database.py', 'daily_digest.py', 'mcp_server.py', 'config.py',
            'admin-panel/js/config-schema.js')
 TRACKED = [*MUTATED, GUARD, 'scripts/kiwi_proj_02_knives.py', 'scripts/test_kiwi_safety_sync.py',
@@ -72,6 +72,22 @@ def narrow_ids(path, routes, scopes=('project', 'global'), kinds=NARROW_KINDS, r
 NARROW_KEYWORD = narrow_ids('narrow', [''], recall=True)
 NARROW_VECTOR = narrow_ids('narrow-vectors', ['vector_route_'])
 NARROW_BOTH = narrow_ids('narrow-vectors', ['both_routes_'])
+REGEN_FOLLOWS = (ids('T-18', ('moved-in:metadata', 'moved-in:payload'),
+                     ['whole_turn_follows_the_conversation_into_the_project', 'global_extraction_never_reads_it',
+                      'the_project_reads_it'])
+                 + ['T-18/moved-in:earlier-turns/only_the_regenerated_turn_moves',
+                    'T-18/moved-in:automatic/later_global_extraction_never_reads_it',
+                    'T-18/moved-in:trigger/the_regenerated_turn_is_extracted_into_the_project',
+                    'T-18/moved-in:http/the_real_entry_writes_the_whole_turn_into_the_project',
+                    'T-18/project-to-project/whole_turn_follows_the_conversation',
+                    'T-18/project-to-project/the_old_project_no_longer_reads_it',
+                    'T-18/deleted-project/whole_turn_is_written_like_any_other_turn_of_that_conversation'])
+OUT_OF_RANGE_CATEGORY = (ids('T-10', ['out-of-range:search'], ['category_above_integer_range_finds_nothing',
+                                                               'category_below_integer_range_finds_nothing'])
+                         + ['T-10/out-of-range:list/category_above_integer_range_finds_nothing'])
+OUT_OF_RANGE_IMPORTANCE = (ids('T-10', ['out-of-range:search'], ['min_importance_above_integer_range_finds_nothing',
+                                                                 'min_importance_far_above_integer_range_finds_nothing'])
+                           + ['T-10/out-of-range:project-search/min_importance_above_integer_range_finds_nothing'])
 
 # Assertion IDs are fixed here; tags only ever widen the allowed set.
 CASES = {
@@ -300,6 +316,69 @@ CASES = {
                + narrow_ids('narrow-vectors', ['vector_route_', 'both_routes_'], scopes=['global']), ['narrow-search']),
     '78': spec('database.py', '_vector_search', 'project_filter literal; a search that is not project-only loses the global rows',
                [VECTORS_ON + 'search_without_project_only_is_global_plus_project'], ['vector-scope']),
+    # ---- database.py: where a regenerated turn is written ---------------------------------
+    '79': spec('database.py', '_regen_turn_tx', 'follow If test; a regenerated turn always keeps its old scope',
+               REGEN_FOLLOWS, ['regenerate']),
+    '80': spec('database.py', '_regen_turn_tx', 'follow If loses "project_id is not None"; a turn follows the conversation out of its project',
+               ids('T-18', ['moved-out'], ['the_turn_stays_in_its_project', 'global_extraction_never_reads_it']),
+               ['regenerate']),
+    '81': spec('database.py', '_regen_turn_tx', 'follow If and Assign; the answer takes whatever scope the request has',
+               ids('T-18', ['moved-out'], ['the_turn_stays_in_its_project', 'global_extraction_never_reads_it'])
+               + ['T-18/unverified-project/a_claim_that_cannot_be_verified_moves_nothing'], ['regenerate']),
+    '82': spec('database.py', '_regen_turn_tx', 'UPDATE removed; only the answer follows and the turn is split',
+               ids('T-18', ('moved-in:metadata', 'moved-in:payload'),
+                   ['whole_turn_follows_the_conversation_into_the_project', 'question_and_answer_share_one_scope',
+                    'global_extraction_never_reads_it', 'the_project_reads_it'])
+               + ['T-18/moved-in:earlier-turns/only_the_regenerated_turn_moves',
+                  'T-18/moved-in:automatic/later_global_extraction_never_reads_it',
+                  'T-18/moved-in:http/the_real_entry_writes_the_whole_turn_into_the_project',
+                  'T-18/project-to-project/whole_turn_follows_the_conversation',
+                  'T-18/project-to-project/the_old_project_no_longer_reads_it',
+                  'T-18/deleted-project/whole_turn_is_written_like_any_other_turn_of_that_conversation'],
+               ['regenerate']),
+    '83': spec('database.py', '_regen_turn_tx', 'follow If loses "latest_turn is not None"; an answer to a row without scope gets one',
+               ['T-18/row-without-scope/a_turn_written_without_scope_keeps_none'], ['regenerate']),
+    '84': spec('database.py', '_regen_turn_tx', 'turn UPDATE literal; every turn of the conversation moves',
+               ['T-18/moved-in:earlier-turns/only_the_regenerated_turn_moves'], ['regenerate']),
+    # ---- main.py: values the database cannot hold -----------------------------------------
+    '85': spec('main.py', 'debug_memories', 'NUL BoolOp operand; a project_id with a NUL reaches the query',
+               ids('T-10', ['nul'], ['list_project_id_with_nul_rejected', 'search_project_id_with_nul_rejected']),
+               ['listing']),
+    '86': spec('main.py', 'api_extract_now', 'NUL Compare; a project_id with a NUL reaches the lookup',
+               ['T-07/bad:nul/rejected_before_any_extraction'], ['manual']),
+    '87': spec('main.py', 'api_extract_now', 'non-object body Return; read as "no project" again',
+               ids('T-07', ('body:list', 'body:string', 'body:number', 'body:null'),
+                   ['not_an_object_is_rejected_before_any_extraction']), ['manual']),
+    '88': spec('main.py', 'chat_completions', 'NUL Compare; a project_id with a NUL reaches scope resolution',
+               ['T-16/bad-project/nul_in_project_id_is_rejected_at_the_door'], ['http']),
+    '89': spec('main.py', 'debug_memories', 'no_such_category Assign; an out-of-range category reaches the query',
+               OUT_OF_RANGE_CATEGORY, ['listing']),
+    '90': spec('main.py', 'debug_memories', 'nothing_can_match Assign; an out-of-range importance reaches the query',
+               OUT_OF_RANGE_IMPORTANCE, ['narrow-search']),
+    '91': spec('main.py', 'debug_memories', 'below-range If test; a far too small importance reaches the query',
+               ['T-10/out-of-range:search/min_importance_below_integer_range_filters_nothing'], ['narrow-search']),
+    '92': spec('main.py', 'debug_memories', 'total IfExp; an out-of-range category reaches the count',
+               OUT_OF_RANGE_CATEGORY, ['listing']),
+    # ---- main.py: a batch read twice, and what a project batch may touch ------------------
+    '93': spec('main.py', '_extract_and_save_batch', 'ledger_scope keyword value; the second reading has no scope',
+               ['T-15/retry:automatic/second_reading_keeps_the_scope'], ['global-material']),
+    '94': spec('main.py', 'api_extract_now', 'ledger_scope keyword value; the second reading has no scope',
+               ['T-15/retry:manual/second_reading_keeps_the_scope'], ['manual']),
+    '95': spec('main.py', '_prepare_memory_batch', 'project scoped_results Assign; a project fact may replace a global memory',
+               ['T-15/supersede/a_project_fact_replaces_its_own_project_only'], ['project-save']),
+    '96': spec('main.py', 'api_extract_now', 'project get_recent_memories project_id keyword removed',
+               ['T-13/manual-project/pool_is_global_plus_own_project'], ['contrast']),
+    '97': spec('main.py', 'api_sync_import_backup', 'except body; a memory that cannot be stored is stored again without its project',
+               ['T-12/unstorable/never_becomes_global_and_never_stops_the_rest'], ['backup']),
+    '98': spec('main.py', 'debug_memories', 'only_project Assign; scope=all drops the project id',
+               ['T-10/scope=all/with_project_id_is_that_project'], ['listing']),
+    '99': spec('main.py', '_prepare_memory_batch', 'check_memory_duplicate project_id keyword; a project fact is compared with global memories only',
+               ['T-15/duplicate/a_project_does_not_store_its_own_fact_twice'], ['project-save']),
+    '100': spec('main.py', 'api_extract_now', 'existing_memories keyword value; the model sees no existing memory',
+                ['T-13/manual-project/pool_is_global_plus_own_project', 'T-13/manual-global/pool_has_global_memories'],
+                ['contrast']),
+    '101': spec('main.py', 'process_memories_background', 'global get_recent_memories Await; recent global memories are not offered',
+                ['T-13/global/recent_global_memories_are_offered'], ['contrast']),
 }
 
 
@@ -711,6 +790,89 @@ def mutate(number, source):
         edits.append((node, '[m for m in await search_memories(q, limit=limit + offset, track_recall=track_recall) '
                             'if (category_id is None or m.get("category_id") == category_id) '
                             'and (min_importance is None or m.get("importance", 0) >= min_importance)]'))
+    elif number in ('95', '96', '99', '100') and not any(
+            isinstance(n, ast.FunctionDef) and n.name == '_extraction_ledger_scope' for n in tree.body):
+        # These lines predate the ticket; the knives are about project extraction, which does not.
+        raise AnchorLost('project extraction is not in this tree')
+    elif number in ('79', '80', '81', '82', '83', '84'):
+        branch = one(n for n in nodes if isinstance(n, ast.If) and uses(n.test, 'turn_scope_known'))
+        update = one(n for n in branch.body if isinstance(n, ast.Expr))
+        if number == '79':
+            edits.append((branch.test, 'False'))
+        elif number == '80':
+            edits.append((one(v for v in branch.test.values if text(v) == 'project_id is not None'), 'True'))
+        elif number == '81':
+            edits.append((branch.test, '(turn_scope_known, turn_project_id) != (scope_known, project_id)'))
+            edits.append((one(n for n in branch.body if isinstance(n, ast.Assign)).value, '(scope_known, project_id)'))
+        elif number == '82':
+            edits.append((update, 'pass'))
+        elif number == '83':
+            edits.append((one(v for v in branch.test.values if text(v) == 'latest_turn is not None'), 'True'))
+        else:
+            edits.append(literal_edit(literal_with(nodes, 'UPDATE conversations SET scope_known', 'turn_id = $2'),
+                                      'AND turn_id = $2', 'AND $2::bigint IS NOT NULL'))
+    elif number == '85':
+        node = one(n for n in nodes if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.And)
+                   and text(n) == "project_id and '\\x00' in project_id")
+        edits.append((node, 'False'))
+    elif number in ('86', '88'):
+        name = 'project_id' if number == '86' else 'raw_project_id'
+        node = one(n for n in nodes if isinstance(n, ast.Compare) and text(n) == f"'\\x00' in {name}")
+        edits.append((node, 'False'))
+    elif number == '87':
+        branch = one(n for n in nodes if isinstance(n, ast.If) and text(n.test) == 'not isinstance(body, dict)')
+        if not isinstance(one(branch.body), ast.Return):
+            raise AnchorLost('a body that is not an object is not refused here')
+        edits.append((one(branch.body), 'body = {}'))
+    elif number == '89':
+        edits.append((assign_to(nodes, 'no_such_category').value, 'False'))
+    elif number == '90':
+        edits.append((assign_to(nodes, 'nothing_can_match').value, 'no_such_category'))
+    elif number == '91':
+        branch = one(n for n in nodes if isinstance(n, ast.If)
+                     and text(n.test) == 'min_importance is not None and min_importance < _INT4_MIN')
+        edits.append((branch.test, 'False'))
+    elif number == '92':
+        value = assign_to(nodes, 'total').value
+        if not isinstance(value, ast.IfExp):
+            raise AnchorLost('total is not a conditional')
+        edits.append((value, text(value.orelse)))
+    elif number == '93':
+        edits.append((keyword(one(calls(nodes, '_snapshot_extraction_material')), 'ledger_scope').value,
+                      '(ledger_scope if attempt == 1 else None)'))
+    elif number == '94':
+        edits.append((keyword(one(calls(nodes, 'snapshot_recent_conversation')), 'ledger_scope').value,
+                      '(ledger_scope if attempt == 1 else None)'))
+    elif number == '95':
+        node = one(n for n in nodes if isinstance(n, ast.Assign) and text(n.targets[0]) == 'scoped_results'
+                   and "== project_id" in text(n.value))
+        edits.append((node.value, 'similar_results'))
+    elif number == '96':
+        call = one(c for c in calls(nodes, 'get_recent_memories') if any(k.arg == 'project_id' for k in c.keywords))
+        edits.append((call, without_keyword(call, 'project_id')))
+    elif number == '97':
+        block = one(n for n in nodes if isinstance(n, ast.Try) and any(
+            isinstance(st, ast.Expr) and isinstance(st.value, ast.Await) and isinstance(st.value.value, ast.Call)
+            and name_of(st.value.value) == 'save_memory'
+            and any(k.arg == 'project_id' for k in st.value.value.keywords) for st in n.body))
+        handler = one(block.handlers)
+        skip = one(handler.body)
+        if not isinstance(skip, ast.Pass):
+            raise AnchorLost('the except body is not a bare pass')
+        pad = ' ' * skip.col_offset
+        edits.append((skip, "try:\n" + pad + "    await save_memory(content=mem.get('content', ''), title=mem.get('title', ''))\n"
+                      + pad + "except Exception:\n" + pad + "    pass"))
+    elif number == '98':
+        edits.append((assign_to(nodes, 'only_project').value, "(project_id or None) if scope != 'all' else None"))
+    elif number == '99':
+        edits.append((keyword(one(calls(nodes, 'check_memory_duplicate')), 'project_id').value, 'None'))
+    elif number == '100':
+        edits.append((keyword(one(calls(nodes, 'extract_memories')), 'existing_memories').value, '[]'))
+    elif number == '101':
+        node = one(n for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
+                   and name_of(n.value) == 'get_recent_memories'
+                   and any(k.arg == 'visible_scope' for k in n.value.keywords))
+        edits.append((node, '[]'))
     else:
         raise ValueError('no mutation for ' + number)
     for node, expression in sorted(edits, key=lambda e: (e[0].lineno, e[0].col_offset), reverse=True):

@@ -26,6 +26,8 @@ Contract under test:
 * Search keeps the same scopes with and without vectors: the public search tool
   is global, a project search is that project's, and scope, category and minimum
   importance all narrow the query itself, never a page that was already cut.
+* A regenerated turn is written where the conversation is now when that is a
+  project, question and answer together; a turn never goes back to global.
 """
 import argparse
 import ast
@@ -81,6 +83,7 @@ TAG_DICTIONARY = (
     'reader',            # database.snapshot_recent_conversation contract
     'static',            # source scans
     'http',              # the real /v1/chat/completions entry
+    'regenerate',        # which scope a regenerated turn is written with
     'control',           # must hold before and after; never a promise of this ticket
 )
 ROWS = []
@@ -189,7 +192,7 @@ async def world(*, interval=2, gate=True, rollback=None, clean=True):
         yield extractor
 
 
-async def turn(session, text, *, project=MISSING, regenerate=False):
+async def turn(session, text, *, project=MISSING, regenerate=False, key=MISSING, reply=None):
     """One finished chat turn, entered where the HTTP path enters: a frozen scope snapshot."""
     present = project is not MISSING
     payload = project if present else None
@@ -197,9 +200,9 @@ async def turn(session, text, *, project=MISSING, regenerate=False):
         session, client_gave_conv_id=True, project_id_present=present, payload_project_id=payload)
     scope = dict(zip(SCOPE_KEYS, values))
     return await app.process_memories_background(
-        session, text, 'pj2-reply to ' + text, MODEL, project_id=scope['context_project_id'],
+        session, text, reply or 'pj2-reply to ' + text, MODEL, project_id=scope['context_project_id'],
         is_regenerate=regenerate, scope=scope, extract_enabled=True,
-        turn_key='pj2-' + uuid.uuid4().hex, client_gave_conv_id=True,
+        turn_key='pj2-' + uuid.uuid4().hex if key is MISSING else key, client_gave_conv_id=True,
         project_id_present=present, payload_project_id=payload)
 
 
@@ -223,7 +226,8 @@ async def api(method, path, **kw):
 async def http_turn(text, **payload):
     """A non-stream chat request through the real entry, with a fake provider behind it."""
     body = dict(model=MODEL, messages=[{'role': 'user', 'content': text}], stream=False,
-                turn_key='pj2-' + uuid.uuid4().hex, **payload)
+                turn_key='pj2-' + uuid.uuid4().hex)
+    body.update(payload)
     tasks = []
 
     def spawn(coro):
@@ -587,7 +591,7 @@ async def t07_manual_extraction():
         equal('T-07', 'project', 'saves_in_that_project', [pid for _c, pid, _t in await memory_rows()], ['pj2-a'],
               tags=['control'])
     for path, value in (('missing', 'pj2-missing'), ('number', 7), ('blank', '   '), ('too-long', 'p' * 129),
-                        ('list', ['pj2-a'])):
+                        ('list', ['pj2-a']), ('nul', 'pj2\x00a')):
         async with world(interval=5) as ex:
             await seed(ex)
             status, body = await api('POST', '/admin/extract-now', json={'project_id': value})
@@ -602,6 +606,14 @@ async def t07_manual_extraction():
                   (status, len(ex.calls), ex.seen('PJ2-G-TALK'), ex.seen('PJ2-A-TALK'),
                    [pid for _c, pid, _t in await memory_rows()]),
                   (200, 1, True, False, [None]), 'FAIL', tags=['manual', 'global-material'])
+    for path, raw in (('list', b'["pj2-a"]'), ('string', b'"pj2-a"'), ('number', b'7'), ('null', b'null')):
+        async with world(interval=5) as ex:
+            await seed(ex)
+            status, body = await api('POST', '/admin/extract-now', content=raw,
+                                     headers={'content-type': 'application/json'})
+            equal('T-07', 'body:' + path, 'not_an_object_is_rejected_before_any_extraction',
+                  (status, body.get('error_code') if isinstance(body, dict) else None, len(ex.calls),
+                   await memory_rows()), (400, 'invalid_request', 0, []), 'FAIL', tags=['manual'])
     async with world(interval=5) as ex:
         await seed(ex)
         await sql("DELETE FROM chat_projects WHERE id = 'pj2-a'")
@@ -628,6 +640,10 @@ async def t08_gate_off():
               ('extract', True, True), tags=['control', 'gate-off'])
         equal('T-08', 'global', 'known_project_rows_never_reach_global',
               ex.seen('PJ2-KNOWN-PROJECT-ROW'), False, 'FAIL', tags=['gate-off', 'global-material'])
+        # The documented limit (docs/UPGRADING.md): a turn written while the gate is off carries no scope,
+        # so global extraction cannot tell a project turn from a global one and reads it.
+        equal('T-08', 'global', 'documented_limit_project_turn_written_gate_off_is_read',
+              ex.seen('PJ2-PROJECT-WHILE-GATE-OFF'), True, tags=['control', 'gate-off'])
         status, body = await api('POST', '/admin/extract-now')
         equal('T-08', 'manual', 'known_project_rows_never_reach_global',
               (status, ex.seen('PJ2-LEGACY-ROW'), ex.seen('PJ2-KNOWN-PROJECT-ROW')), (200, True, False),
@@ -692,6 +708,8 @@ async def t10_listing():
               'FAIL', tags=['listing'])
         equal('T-10', 'project_id', 'other_project', await listed(project_id='pj2-b'), (['b1'], 1),
               'FAIL', tags=['listing'])
+        equal('T-10', 'scope=all', 'with_project_id_is_that_project', await listed(scope='all', project_id='pj2-a'),
+              (['a1', 'a2'], 2), 'FAIL', tags=['listing'])
         equal('T-10', 'conflict', 'global_scope_with_project_id_rejected',
               await listed(scope='global', project_id='pj2-a'), (400, 'invalid_request'), 'FAIL', tags=['listing'])
         equal('T-10', 'conflict', 'unknown_scope_rejected', await listed(scope='everything'), (400, 'invalid_request'),
@@ -702,6 +720,30 @@ async def t10_listing():
               ['a1', 'a2'], 'FAIL', tags=['listing'])
         equal('T-10', 'search', 'global_search', (await listed(q='pineapple', scope='global'))[0], ['g1', 'g2'],
               tags=['control'])
+
+        # Values no integer column can hold: the answer is the one a row-by-row comparison would give.
+        for route, name, params, expected, stage in (
+                ('search', 'min_importance_above_integer_range_finds_nothing',
+                 dict(q='pineapple', min_importance=10 ** 11), [], 'PASS'),
+                ('search', 'min_importance_far_above_integer_range_finds_nothing',
+                 dict(q='pineapple', min_importance=10 ** 30), [], 'PASS'),
+                ('search', 'min_importance_below_integer_range_filters_nothing',
+                 dict(q='pineapple', min_importance=-10 ** 11), ['g1', 'g2'], 'PASS'),
+                ('search', 'category_above_integer_range_finds_nothing',
+                 dict(q='pineapple', category_id=10 ** 11), [], 'FAIL'),
+                ('search', 'category_below_integer_range_finds_nothing',
+                 dict(q='pineapple', category_id=-10 ** 11), [], 'FAIL'),
+                ('project-search', 'min_importance_above_integer_range_finds_nothing',
+                 dict(q='pineapple', project_id='pj2-a', min_importance=10 ** 11), [], 'PASS'),
+                ('list', 'category_above_integer_range_finds_nothing', dict(category_id=10 ** 11), [], 'FAIL'),
+                ('list', 'min_importance_above_integer_range_finds_nothing', dict(min_importance=10 ** 11), [],
+                 'PASS')):
+            # The list filters importance row by row in Python and never sent it to the database: a control.
+            equal('T-10', 'out-of-range:' + route, name, (await listed(**params))[0], expected, stage,
+                  tags=['control'] if route == 'list' and 'importance' in name else ['listing', 'narrow-search'])
+        for path, params in (('list', dict(project_id='pj2\x00a')), ('search', dict(q='pineapple', project_id='pj2\x00a'))):
+            equal('T-10', 'nul', path + '_project_id_with_nul_rejected', await listed(**params),
+                  (400, 'invalid_request'), 'FAIL', tags=['listing'])
 
         def gateway(*args, **kw):
             kw.pop('transport', None)
@@ -824,6 +866,15 @@ async def t12_backup():
         equal('T-12', 'project-absent', 'not_visible_to_global_search',
               [m['content'] for m in body.get('memories', [])] if isinstance(body, dict) else body, [],
               'FAIL', tags=['backup'])
+    async with world(interval=9):
+        # Rows the database refuses today: what is pinned is that none of them turns up as global.
+        status = await restore(backup_zip([{'content': 'PJ2-NO-CATEGORY', 'project_id': 'pj2-a', 'category_id': 987654},
+                                           {'content': 'PJ2-NUL', 'project_id': 'a\x00b'}, 7, None,
+                                           {'content': 'PJ2-GOOD', 'project_id': 'pj2-a'}]))
+        rows = await memory_rows()
+        equal('T-12', 'unstorable', 'never_becomes_global_and_never_stops_the_rest',
+              (status, [c for c, pid, _t in rows if pid is None], ('PJ2-GOOD', 'pj2-a', 'fragment') in rows),
+              (200, [], True), 'FAIL', tags=['backup'])
     for path, value in (('number', 7), ('list', ['pj2-a']), ('object', {'id': 'pj2-a'}), ('true', True),
                         ('blank', '   '), ('too-long', 'p' * 129)):
         async with world(interval=9):
@@ -840,8 +891,11 @@ async def t13_contrast_pool():
         await dbtest._seed_memory('PJ2-EXISTING-GLOBAL quince', title='eg')
         await dbtest._seed_memory('PJ2-EXISTING-A quince', title='ea', project_id='pj2-a')
         await dbtest._seed_memory('PJ2-EXISTING-B quince', title='eb', project_id='pj2-b')
+        await dbtest._seed_memory('PJ2-RECENT-ONLY persimmon', title='ro')   # no search hit: only the recent list brings it
         await turn('conv-g', TRIGGER + ' quince')
         pool = ex.calls[-1]['existing'] if ex.calls else None
+        equal('T-13', 'global', 'recent_global_memories_are_offered', any('PJ2-RECENT-ONLY' in c for c in pool or []), True,
+              tags=['control'])
         equal('T-13', 'global', 'pool_has_global_memories', bool(pool) and any('PJ2-EXISTING-GLOBAL' in c for c in pool),
               True, tags=['control'])
         equal('T-13', 'global', 'pool_excludes_project_memories',
@@ -855,8 +909,17 @@ async def t13_contrast_pool():
                      if any(m in c for c in pool or [])), ['PJ2-EXISTING-A', 'PJ2-EXISTING-GLOBAL'],
               'FAIL', tags=['project-extract', 'contrast'])
         ex.calls.clear()
+        await api('POST', '/admin/extract-now', json={'project_id': 'pj2-a'})
+        pool = ex.calls[-1]['existing'] if ex.calls else []
+        equal('T-13', 'manual-project', 'pool_is_global_plus_own_project',
+              sorted(m for m in ('PJ2-EXISTING-GLOBAL', 'PJ2-EXISTING-A', 'PJ2-EXISTING-B')
+                     if any(m in c for c in pool)), ['PJ2-EXISTING-A', 'PJ2-EXISTING-GLOBAL'],
+              tags=['contrast', 'manual'])
+        ex.calls.clear()
         await api('POST', '/admin/extract-now')
         pool = ex.calls[-1]['existing'] if ex.calls else []
+        equal('T-13', 'manual-global', 'pool_has_global_memories',
+              all(any(m in c for c in pool) for m in ('PJ2-EXISTING-GLOBAL', 'PJ2-RECENT-ONLY')), True, tags=['control'])
         equal('T-13', 'manual-global', 'pool_excludes_project_memories',
               (len(ex.calls), sorted(m for m in ('PJ2-EXISTING-A', 'PJ2-EXISTING-B') if any(m in c for c in pool))),
               (1, []), 'FAIL', tags=['contrast', 'manual'])
@@ -930,6 +993,51 @@ async def t15_reader_contract():
         equal('T-15', 'deletion', 'scoped_snapshot_detects_deleted_source', outcome, 'changed', 'FAIL', tags=['reader'])
 
 
+async def t15_retry_and_batch():
+    """A batch that is computed twice, or that touches older memories, keeps the scope it started with."""
+    for path in ('automatic', 'manual'):
+        async with world(interval=9) as ex:
+            await project('pj2-a', 'conv-a')
+            await turn('conv-drop', 'PJ2-DROPPED'); await turn('conv-g', 'PJ2-GLOBAL-KEPT')
+            await turn('conv-a', 'PJ2-PROJECT-ONLY')
+            real = ex.__call__
+
+            async def dropping(*args, **kw):
+                found = await real(*args, **kw)
+                if len(ex.calls) == 1:           # a source disappears while the model is thinking
+                    await database.sync_delete_conversation('conv-drop')
+                return found
+
+            with patch.object(app, 'extract_memories', dropping):
+                if path == 'automatic':
+                    await turn('conv-g', TRIGGER + ' PJ2-GLOBAL-NOW')
+                else:
+                    await api('POST', '/admin/extract-now')
+            equal('T-15', 'retry:' + path, 'second_reading_keeps_the_scope',
+                  (len(ex.calls), ex.seen('PJ2-GLOBAL-KEPT'), ex.seen('PJ2-DROPPED'), ex.seen('PJ2-PROJECT-ONLY')),
+                  (2, True, False, False), 'FAIL', tags=['global-material', 'manual', 'gate-off', 'reader'])
+
+    def fixed(content, title):
+        return AsyncMock(return_value=[{'content': content, 'importance': 5, 'title': title}])
+
+    async with world() as ex:
+        await project('pj2-a', 'conv-a')
+        await dbtest._seed_memory('每天早上都喝两杯咖啡', title='早上喝什么')
+        await dbtest._seed_memory('每天早上都喝两杯咖啡', title='早上喝什么', project_id='pj2-a')
+        with patch.object(app, 'extract_memories', fixed('每天早上跑步以后喝热茶', '早上喝什么')):
+            await turn('conv-a', TRIGGER)
+        equal('T-15', 'supersede', 'a_project_fact_replaces_its_own_project_only',
+              [(r['project_id'], r['live']) for r in await sql(
+                  'SELECT project_id, valid_until IS NULL AS live FROM memories ORDER BY id')],
+              [(None, True), ('pj2-a', False), ('pj2-a', True)], 'FAIL', tags=['project-extract', 'project-save'])
+    async with world() as ex:
+        await project('pj2-a', 'conv-a')
+        with patch.object(app, 'extract_memories', fixed('pj2 same fact twice', 'same')):
+            await turn('conv-a', TRIGGER); await turn('conv-a', TRIGGER)
+        equal('T-15', 'duplicate', 'a_project_does_not_store_its_own_fact_twice', await memory_rows(),
+              [('pj2 same fact twice', 'pj2-a', 'fragment')], 'FAIL', tags=['project-extract', 'project-save'])
+
+
 async def t16_http_entry():
     async with world() as ex:
         await project('pj2-a', 'conv-http-a')
@@ -941,6 +1049,13 @@ async def t16_http_entry():
         equal('T-16', 'global', 'material_excludes_project_rows',
               (ex.seen('PJ2-HTTP-GLOBAL'), ex.seen('PJ2-HTTP-PROJECT-ONLY')), (True, False),
               'FAIL', tags=['http', 'global-material'])
+    async with world() as ex:
+        try:
+            status, results = await http_turn('PJ2-HTTP-NUL', conversation_id='conv-http-nul', project_id='pj2\x00a')
+        except Exception as exc:                 # the request must be answered, not crash
+            status, results = type(exc).__name__, []
+        equal('T-16', 'bad-project', 'nul_in_project_id_is_rejected_at_the_door',
+              (status, len(results), await ledger('conv-http-nul')), (400, 0, []), 'FAIL', tags=['http'])
     for path, payload in (('metadata', dict(conversation_id='conv-http-a')),
                           ('payload', dict(conversation_id='tp-http', project_id='pj2-a'))):
         async with world() as ex:
@@ -1183,12 +1298,142 @@ async def t17_search_scope():
               'FAIL', tags=['project-search'])
 
 
+async def t18_regenerate_after_move():
+    """A regenerated turn is written where the conversation is now, and never becomes global again."""
+    async def rows_of(session):
+        return [(r['role'], r['content'], r['scope_known'], r['project_id']) for r in await sql(
+            'SELECT role, content, scope_known, project_id FROM conversations WHERE session_id = $1 ORDER BY id',
+            session)]
+
+    async def split_turns():
+        return (await database.reconcile_event_ledger())['unexplained']['scope_split']['count']
+
+    def whole(question, answer, known, pid):
+        return [('user', question, known, pid), ('assistant', answer, known, pid)]
+
+    async def moved_in(path, session, question='PJ2-ASKED-IN-GLOBAL'):
+        """Asked globally, then the conversation enters pj2-a, then the same turn is regenerated there."""
+        await project('pj2-a')
+        if path == 'metadata':
+            await sql("INSERT INTO chat_conversations (id, title) VALUES ($1, 'fixture')", session)
+        await turn(session, question, key='k1')
+        if path != 'payload':
+            await sql("UPDATE chat_conversations SET project_id = 'pj2-a' WHERE id = $1", session)
+            return await turn(session, question, key='k1', regenerate=True, reply='PJ2-ANSWER-FROM-PROJECT')
+        return await turn(session, question, key='k1', regenerate=True, reply='PJ2-ANSWER-FROM-PROJECT',
+                          project='pj2-a')
+
+    for path, session in (('metadata', 'conv-regen'), ('payload', 'tp-regen')):
+        async with world(interval=9) as ex:
+            await moved_in(path, session)
+            equal('T-18', 'moved-in:' + path, 'whole_turn_follows_the_conversation_into_the_project',
+                  await rows_of(session), whole('PJ2-ASKED-IN-GLOBAL', 'PJ2-ANSWER-FROM-PROJECT', True, 'pj2-a'),
+                  'FAIL', tags=['regenerate'])
+            equal('T-18', 'moved-in:' + path, 'question_and_answer_share_one_scope', await split_turns(), 0,
+                  tags=['regenerate'])
+            status, _body = await api('POST', '/admin/extract-now')
+            equal('T-18', 'moved-in:' + path, 'global_extraction_never_reads_it',
+                  (status, len(ex.calls), await memory_rows()), (200, 0, []),
+                  'FAIL', tags=['regenerate', 'global-material', 'manual'])
+            ex.calls.clear()
+            await api('POST', '/admin/extract-now', json={'project_id': 'pj2-a'})
+            equal('T-18', 'moved-in:' + path, 'the_project_reads_it',
+                  (len(ex.calls), ex.seen('PJ2-ASKED-IN-GLOBAL'), ex.seen('PJ2-ANSWER-FROM-PROJECT'),
+                   [pid for _c, pid, _t in await memory_rows()][-1:]), (1, True, True, ['pj2-a']),
+                  tags=['regenerate', 'project-material', 'project-save', 'manual'])
+    async with world(interval=9) as ex:
+        await project('pj2-a')
+        await sql("INSERT INTO chat_conversations (id, title) VALUES ('conv-two', 'fixture')")
+        await turn('conv-two', 'PJ2-EARLIER-TURN', key='k0')
+        await moved_in('existing', 'conv-two')
+        equal('T-18', 'moved-in:earlier-turns', 'only_the_regenerated_turn_moves', await rows_of('conv-two'),
+              whole('PJ2-EARLIER-TURN', 'pj2-reply to PJ2-EARLIER-TURN', True, None)
+              + whole('PJ2-ASKED-IN-GLOBAL', 'PJ2-ANSWER-FROM-PROJECT', True, 'pj2-a'), 'FAIL', tags=['regenerate'])
+    async with world(interval=9) as ex:
+        await moved_in('metadata', 'conv-regen')
+        result = await turn('conv-g', TRIGGER + ' PJ2-LATER-GLOBAL')
+        equal('T-18', 'moved-in:automatic', 'later_global_extraction_never_reads_it',
+              (action(result), ex.seen('PJ2-LATER-GLOBAL'), ex.seen('PJ2-ANSWER-FROM-PROJECT'),
+               ex.seen('PJ2-ASKED-IN-GLOBAL')), ('extract', True, False, False),
+              'FAIL', tags=['regenerate', 'global-material'])
+    async with world(interval=9) as ex:
+        result = await moved_in('metadata', 'conv-regen', TRIGGER + ' PJ2-ASKED-IN-GLOBAL')
+        equal('T-18', 'moved-in:trigger', 'the_regenerated_turn_is_extracted_into_the_project',
+              (action(result), ex.seen('PJ2-ANSWER-FROM-PROJECT'), [pid for _c, pid, _t in await memory_rows()][-1:]),
+              ('extract', True, ['pj2-a']), 'FAIL', tags=['regenerate', 'project-extract', 'project-save'])
+    async with world(interval=9) as ex:
+        await project('pj2-a')
+        await sql("INSERT INTO chat_conversations (id, title) VALUES ('conv-http-regen', 'fixture')")
+        first, _ = await http_turn('PJ2-HTTP-ASKED-IN-GLOBAL', conversation_id='conv-http-regen', turn_key='hk1')
+        await sql("UPDATE chat_conversations SET project_id = 'pj2-a' WHERE id = 'conv-http-regen'")
+        again, _ = await http_turn('PJ2-HTTP-ASKED-IN-GLOBAL', conversation_id='conv-http-regen', turn_key='hk1',
+                                   is_regenerate=True)
+        equal('T-18', 'moved-in:http', 'the_real_entry_writes_the_whole_turn_into_the_project',
+              (first, again, await ledger('conv-http-regen')), (200, 200, [(True, 'pj2-a'), (True, 'pj2-a')]),
+              'FAIL', tags=['regenerate', 'http'])
+    async with world(interval=9) as ex:
+        await project('pj2-a', 'conv-ab'); await project('pj2-b')
+        await turn('conv-ab', 'PJ2-ASKED-IN-A', key='k1')
+        await sql("UPDATE chat_conversations SET project_id = 'pj2-b' WHERE id = 'conv-ab'")
+        await turn('conv-ab', 'PJ2-ASKED-IN-A', key='k1', regenerate=True, reply='PJ2-ANSWER-FROM-B')
+        equal('T-18', 'project-to-project', 'whole_turn_follows_the_conversation',
+              (await rows_of('conv-ab'), await split_turns()),
+              (whole('PJ2-ASKED-IN-A', 'PJ2-ANSWER-FROM-B', True, 'pj2-b'), 0), 'FAIL', tags=['regenerate'])
+        status, _body = await api('POST', '/admin/extract-now', json={'project_id': 'pj2-a'})
+        equal('T-18', 'project-to-project', 'the_old_project_no_longer_reads_it', (status, len(ex.calls)), (200, 0),
+              'FAIL', tags=['regenerate', 'project-material', 'manual'])
+    async with world(interval=9) as ex:
+        await project('pj2-a', 'conv-out')
+        await turn('conv-out', 'PJ2-ASKED-IN-PROJECT', key='k1')
+        await sql("UPDATE chat_conversations SET project_id = NULL WHERE id = 'conv-out'")
+        await turn('conv-out', 'PJ2-ASKED-IN-PROJECT', key='k1', regenerate=True, reply='PJ2-ANSWER-AFTER-LEAVING')
+        equal('T-18', 'moved-out', 'the_turn_stays_in_its_project',
+              (await rows_of('conv-out'), await split_turns()),
+              (whole('PJ2-ASKED-IN-PROJECT', 'PJ2-ANSWER-AFTER-LEAVING', True, 'pj2-a'), 0), tags=['regenerate'])
+        status, _body = await api('POST', '/admin/extract-now')
+        equal('T-18', 'moved-out', 'global_extraction_never_reads_it', (status, len(ex.calls)), (200, 0),
+              'FAIL', tags=['regenerate', 'global-material', 'manual'])
+    async with world(interval=9) as ex:
+        await project('pj2-gone')
+        await sql("INSERT INTO chat_conversations (id, title) VALUES ('conv-gone', 'fixture')")
+        await turn('conv-gone', 'PJ2-ASKED-IN-GLOBAL', key='k1')
+        await sql("UPDATE chat_conversations SET project_id = 'pj2-gone' WHERE id = 'conv-gone'")
+        await sql("DELETE FROM chat_projects WHERE id = 'pj2-gone'")
+        await turn('conv-gone', 'PJ2-ASKED-IN-GLOBAL', key='k1', regenerate=True, reply='PJ2-ANSWER-IN-DELETED-PROJECT')
+        equal('T-18', 'deleted-project', 'whole_turn_is_written_like_any_other_turn_of_that_conversation',
+              await rows_of('conv-gone'),
+              whole('PJ2-ASKED-IN-GLOBAL', 'PJ2-ANSWER-IN-DELETED-PROJECT', True, 'pj2-gone'), 'FAIL', tags=['regenerate'])
+    async with world(interval=9) as ex:
+        await turn('tp-unverified', 'PJ2-ASKED-IN-GLOBAL', key='k1')
+        await turn('tp-unverified', 'PJ2-ASKED-IN-GLOBAL', key='k1', regenerate=True, reply='PJ2-ANSWER-UNVERIFIED',
+                   project='pj2-missing')
+        equal('T-18', 'unverified-project', 'a_claim_that_cannot_be_verified_moves_nothing',
+              await rows_of('tp-unverified'), whole('PJ2-ASKED-IN-GLOBAL', 'PJ2-ANSWER-UNVERIFIED', True, None),
+              tags=['regenerate'])
+    async with world(interval=9, gate=False) as ex:
+        await project('pj2-a', 'conv-old')
+        await turn('conv-old', 'PJ2-WRITTEN-GATE-OFF', key=None)        # a row without scope or turn
+        await dbtest._upsert_config('memory_event_ledger_write_enabled', 'true')
+        await turn('conv-old', 'PJ2-WRITTEN-GATE-OFF', key=None, regenerate=True, reply='PJ2-ANSWER-GATE-ON')
+        report = await database.reconcile_event_ledger()
+        equal('T-18', 'row-without-scope', 'a_turn_written_without_scope_keeps_none',
+              (await rows_of('conv-old'), {k: v['count'] for k, v in report['unexplained'].items() if v['count']}),
+              (whole('PJ2-WRITTEN-GATE-OFF', 'PJ2-ANSWER-GATE-ON', False, None), {}), tags=['regenerate'])
+    for path, where, pid in (('global', {}, None), ('project', dict(project='pj2-a'), 'pj2-a')):
+        async with world(interval=9) as ex:
+            await project('pj2-a')
+            await turn('tp-same', 'PJ2-ASKED', key='k1', **where)
+            await turn('tp-same', 'PJ2-ASKED', key='k1', regenerate=True, reply='PJ2-ANSWERED-AGAIN', **where)
+            equal('T-18', 'not-moved:' + path, 'the_turn_keeps_its_scope', await rows_of('tp-same'),
+                  whole('PJ2-ASKED', 'PJ2-ANSWERED-AGAIN', True, pid), tags=['control'])
+
+
 async def cases():
     for scenario in (t00_fixture, t01_global_material, t02_project_extracts, t03_two_projects,
                      t04_quarantine_and_unknown, t05_cadence, t06_moving_conversations, t07_manual_extraction,
                      t08_gate_off, t09_rollback_switch, t10_listing, t11_digest_and_day_page, t12_backup,
-                     t13_contrast_pool, t14_static, t15_reader_contract, t16_http_entry,
-                     t17_search_scope):
+                     t13_contrast_pool, t14_static, t15_reader_contract, t15_retry_and_batch, t16_http_entry,
+                     t17_search_scope, t18_regenerate_after_move):
         await scenario()
 
 
