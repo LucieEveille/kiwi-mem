@@ -1003,6 +1003,12 @@ async def t17_search_scope():
         recalled = sorted(r['id'] for r in await sql('SELECT id FROM memories WHERE COALESCE(access_count, 0) > 0'))
         equal('T-17', 'crowded', 'recall_recorded_only_on_returned_rows', recalled,
               sorted(m['id'] for m in rows) if isinstance(rows, list) else rows, tags=['project-search'])
+        await sql("UPDATE memories SET access_count = 0, access_query_hashes = '[]'::jsonb, last_accessed = NULL")
+        first = await listed(q='guava', project_id='pj2-a', limit=1, track_recall='true')
+        recalled = sorted(r['id'] for r in await sql('SELECT id FROM memories WHERE COALESCE(access_count, 0) > 0'))
+        equal('T-17', 'crowded', 'one_row_page_records_recall_on_that_row_only',
+              (len(first) if isinstance(first, list) else first, recalled),
+              (1, sorted(m['id'] for m in first) if isinstance(first, list) else first), tags=['project-search'])
         pages = [await listed(q='guava', project_id='pj2-a', limit=1, offset=n) for n in (0, 1, 2)]
         equal('T-17', 'crowded', 'paging_walks_the_projects_hits',
               [[names.get(m['id'], 'global') for m in page] if isinstance(page, list) else page for page in pages][2:]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KIWI-PROJ-02: fifty-five AST mutations with an explicit must-fail set M and a tagged allowed set A.
+"""KIWI-PROJ-02: fifty-seven AST mutations with an explicit must-fail set M and a tagged allowed set A.
 
 Every knife removes one piece of the ticket (a scope filter, a validation, a
 counter, a column) from a git-archive copy of HEAD and re-runs
@@ -222,6 +222,12 @@ CASES = {
                ['listing']),
     '55': spec('main.py', 'debug_memories', 'allowed scope Tuple; a blank scope is read as absent',
                ['T-17/blank-parameter/blank_scope_rejected'], ['listing']),
+    '56': spec('main.py', 'debug_memories', 'project search limit keyword; fetches a fixed 200 instead of the page',
+               ['T-17/crowded/one_row_page_records_recall_on_that_row_only'], ['project-search']),
+    '57': spec('main.py', 'debug_memories', 'project search Await; capped global-plus-project fetch filtered afterwards',
+               PROJECT_SEARCH_KEYWORD + PROJECT_SEARCH_VECTOR
+               + ids('T-17', ['crowded'], ['recall_recorded_only_on_returned_rows',
+                                           'one_row_page_records_recall_on_that_row_only']), ['project-search']),
 }
 
 
@@ -552,6 +558,15 @@ def mutate(number, source):
         node = one(n for n in nodes if isinstance(n, ast.Tuple)
                    and [getattr(e, 'value', MISSING) for e in n.elts] == [None, 'all', 'global'])
         edits.append((node, "(None, '', 'all', 'global')"))
+    elif number == '56':
+        call = one(c for c in calls(nodes, 'search_memories') if any(k.arg == 'project_only' for k in c.keywords))
+        edits.append((keyword(call, 'limit').value, '200'))
+    elif number == '57':
+        node = one(n for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
+                   and name_of(n.value) == 'search_memories'
+                   and any(k.arg == 'project_only' for k in n.value.keywords))
+        edits.append((node, '[m for m in await search_memories(q, limit=200, track_recall=track_recall, '
+                            'project_id=only_project) if m.get("project_id") == only_project]'))
     else:
         raise ValueError('no mutation for ' + number)
     for node, expression in sorted(edits, key=lambda e: (e[0].lineno, e[0].col_offset), reverse=True):
