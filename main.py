@@ -55,6 +55,10 @@ from database import (
     # W2-04 会话删除与隐私语义
     append_legacy_turn_if_not_deleted, reset_all_chat_data, save_compression_summary,
     restore_conversation_from_backup, get_reset_generation,
+    # KIWI-BACKUP-01 备份恢复
+    restore_memory_from_backup, restore_category_from_backup, backup_category_exists,
+    count_memories_awaiting_embedding, get_backup_export_extras, resolve_backup_model_binding,
+    plan_backup_conversation, plan_backup_project, _precheck_import_batch, BACKUP_KEEP_CATEGORY,
     snapshot_recent_conversation, save_if_sources_unchanged, _insert_memory_tx,
     w2_04_initialized, probe_w2_04_schema,
     SessionDeletedError,
@@ -75,7 +79,9 @@ from config import (
     UNKNOWN_ENDPOINT_CEILING,
     SYNC_SETTING_KEYS,
     get_all_config, set_config, get_config, get_config_int, get_config_bool, get_config_float,
+    config_value_acceptable,
 )
+import backup_bundle
 from memory_extractor import extract_memories
 from mcp_server import get_memory_mcp_endpoint, get_calendar_mcp_endpoint, mcp_memory, mcp_calendar, _SECURITY
 from web_search import SEARCH_ENGINES, web_search, format_results_for_prompt, get_engine_list
@@ -6492,7 +6498,16 @@ async def api_sync_put_settings(request: Request):
 
 @app.get("/sync/export")
 async def api_sync_export():
-    """导出全部数据为 zip"""
+    """导出全部数据为 zip
+
+    KIWI-BACKUP-01：旧有的六个文件一个不动，新内容只加不改——
+      · memories.json 每条多带一组状态列和 uid（恢复时靠 uid 认出「这是同一条」）；
+      · conversations.json 每段对话多一个 provider_model（绑定的模型的名字，不是编号）；
+      · 新增 memory_categories.json（分类表）、system_prompt.json（面板里保存过的人设）；
+      · 新增 manifest.json，说明这个包里有什么、各有多少条、哪些配置项当时确实存在库里。
+    这个包目前**不含**：日历、场景、提醒、评论、梦境日志、供应商与模型、项目文件的分块。
+    那些靠 pg_dump（scripts/update.sh 做的那一份）带走。
+    """
     import io
     import zipfile
     from datetime import datetime, timezone
@@ -6516,8 +6531,22 @@ async def api_sync_export():
         # 记忆
         pool = await get_pool()
         async with pool.acquire() as conn:
-            mem_rows = await conn.fetch("SELECT id, content, importance, title, memory_type, source, category_id, created_at, project_id FROM memories ORDER BY created_at DESC")
+            mem_rows = await conn.fetch("SELECT id, uid, content, importance, title, memory_type, source, source_session, category_id, created_at, last_accessed, valid_from, valid_until, softened_at, dream_processed_at, is_permanent, lock_source, emotional_weight, access_count, access_query_hashes, resolution, project_id FROM memories ORDER BY created_at DESC, id DESC")
+            extras = await get_backup_export_extras(conn)
         memories = [_serialize_datetimes(dict(r)) for r in mem_rows]
+        for conv in convs_full:
+            # 绑定的模型按「供应商名 + 模型 ID」带走：provider_model_id 是这个库里的自增号，
+            # 换一个库同一个号码可能是别的模型。没绑定的写 null。
+            conv["provider_model"] = extras["provider_models"].get(conv.get("provider_model_id"))
+        for mem in memories:
+            # JSONB 列从驱动里出来是 JSON 文本；包里放真正的列表，别放「字符串里的 JSON」。
+            hashes = mem.get("access_query_hashes")
+            if isinstance(hashes, str):
+                try:
+                    hashes = json.loads(hashes)
+                except ValueError:
+                    hashes = []
+            mem["access_query_hashes"] = hashes if isinstance(hashes, list) else []
 
         # 配置
         all_config = await get_all_config()
@@ -6529,12 +6558,33 @@ async def api_sync_export():
             val = await get_config(key)
             settings[key] = val or ""
 
+        members = {
+            "conversations.json": convs_full,
+            "projects.json": projs,
+            "memories.json": memories,
+            "memory_categories.json": extras["categories"],
+            "config.json": config_flat,
+            "settings.json": settings,
+        }
+        # 人设：只带面板里保存过的那一份（存在数据库里的）。文件里的默认人设跟着部署走，不进包。
+        saved_prompt = extras["system_prompt"]
+        if saved_prompt and saved_prompt.strip():
+            members["system_prompt.json"] = {"content": saved_prompt}
+        manifest = backup_bundle.build_manifest(
+            members, app_version=VERSION, exported_at=datetime.now(timezone.utc).isoformat(),
+            config_database_keys=[key for key, item in all_config.items() if item["source"] == "database"],
+        )
+
         # 打包 zip
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
             zf.writestr("conversations.json", json.dumps(convs_full, ensure_ascii=False, indent=2))
             zf.writestr("projects.json", json.dumps(projs, ensure_ascii=False, indent=2))
             zf.writestr("memories.json", json.dumps(memories, ensure_ascii=False, indent=2))
+            zf.writestr("memory_categories.json", json.dumps(extras["categories"], ensure_ascii=False, indent=2))
+            if "system_prompt.json" in members:
+                zf.writestr("system_prompt.json", json.dumps(members["system_prompt.json"], ensure_ascii=False, indent=2))
             zf.writestr("backup_meta.json", json.dumps(backup_meta, ensure_ascii=False))
             zf.writestr("config.json", json.dumps(config_flat, ensure_ascii=False, indent=2))
             zf.writestr("settings.json", json.dumps(settings, ensure_ascii=False, indent=2))
@@ -6568,8 +6618,26 @@ def _serialize_datetimes(obj):
 # ──── 数据导入（从备份 zip 恢复） ────
 
 @app.post("/sync/import-backup")
-async def api_sync_import_backup(file: UploadFile = File(...)):
-    """从备份 zip 恢复数据"""
+async def api_sync_import_backup(file: UploadFile = File(...), dry_run: bool = False,
+                                 overwrite_system_prompt: bool = False):
+    """从备份 zip 恢复数据。
+
+    理念（KIWI-BACKUP-01）：导出再恢复，回来的和原来一样；恢复两次不会多出一份；
+    任何一条没能恢复的都在回执里点名，没有一条被悄悄丢掉。
+
+    顺序：
+      1. 整包检查——包本身坏了就整包拒绝（400），此时一个字都没写；
+      2. 项目、对话——各自一条一个事务（对话的事务与撤章规矩是 W2-04 冻结的，这里不动）；
+      3. 分类 + 记忆——同一个事务，每条一个保存点；
+      4. 配置、人设。
+    中途某一条写库失败不会让后面的停下，也不会留下半条；同一个包再恢复一次，
+    已经回来的不变、没回来的补上——所以「失败了就再来一次」永远是安全的。
+
+    dry_run=true：只预览。走的是同一段代码，写库的地方不写（记忆那一段是写完再回滚），
+      回执里的数字就是真恢复会得到的数字。status 为 "preview"。
+    overwrite_system_prompt=true：目标库里已有一份不同的人设时，用备份里的换掉它。
+      不带这个参数时已有的人设保留，回执里 counts.system_prompt 为 "kept_existing"。
+    """
     import io
     import zipfile
 
@@ -6584,7 +6652,9 @@ async def api_sync_import_backup(file: UploadFile = File(...)):
         result = {"conversations": 0, "messages": 0, "projects": 0, "memories": 0,
                   "settings": 0, "config": 0, "failed_conversations": 0,
                   "filtered_sourceless_handoffs": 0}
+        receipt = backup_bundle.RestoreReceipt()
 
+        # ── 第一步：整包检查。到这一步结束为止，一个字都没有写。──
         with zipfile.ZipFile(buf, 'r') as zf:
             names = zf.namelist()
             configured_secrets = []
@@ -6593,96 +6663,219 @@ async def api_sync_import_backup(file: UploadFile = File(...)):
                     configured_secrets = validate_backup_meta(json.loads(zf.read("backup_meta.json")), CONFIG_SCHEMA)
                 except (ValueError, TypeError, UnicodeError):
                     return stable_error("invalid_request")
-
-            # 导入项目
-            if "projects.json" in names:
-                try:
-                    projs = json.loads(zf.read("projects.json"))
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    return stable_error("invalid_request")
-                for p in projs:
-                    await sync_upsert_project(p)
-                    result["projects"] += 1
-
-            # 导入对话 + 消息
-            # 备份恢复是用户明确的"把它带回来"，因此是全仓唯一能撤销删除章的通道；
-            # 一段对话一个事务，撤章与重建同生共死，失败的那段保持原样（章还在、数据没变）。
-            if "conversations.json" in names:
-                try:
-                    convs = json.loads(zf.read("conversations.json"))
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    return stable_error("invalid_request")
-                for conv in convs:
-                    # 缺键取 None（只恢复元数据），不能取 []——那是「权威空快照」的意思。
-                    messages = conv.pop("messages", None)
+            decoded = {}
+            for member in backup_bundle.KNOWN_MEMBERS:
+                if member in names:
                     try:
-                        filtered = await restore_conversation_from_backup(conv, messages)
-                    except Exception as e:
-                        result["failed_conversations"] += 1
-                        print(f"event=backup_restore_failed "
-                              f"exception_type={type(e).__name__} increment=1")
+                        decoded[member] = json.loads(zf.read(member))
+                    except (json.JSONDecodeError, UnicodeDecodeError):
+                        return stable_error("invalid_request")
+        try:
+            package = backup_bundle.check_package(decoded)
+        except backup_bundle.PackageRejected as rejected:
+            # 只记原因代号；包里的文字不进日志。
+            print(f"event=backup_rejected reason={rejected.code}")
+            return stable_error("invalid_request")
+
+        # ── 项目 ──
+        projs = package["projects"]
+        for index, (proj, (proj_id, _, code)) in enumerate(
+                zip(projs, _precheck_import_batch(projs, with_messages=False))):
+            if code:
+                receipt.skip("projects", index, code, entity_id=proj_id)
+                continue
+            try:
+                state = await plan_backup_project(proj)
+                if not dry_run:
+                    await sync_upsert_project(proj)
+            except Exception as e:
+                receipt.skip("projects", index, "write_failed", outcome="failed", entity_id=proj_id)
+                print(f"event=backup_project_restore_failed "
+                      f"exception_type={type(e).__name__} increment=1")
+                continue
+            receipt.count("projects", state)
+            result["projects"] += 1
+
+        # ── 对话 + 消息 ──
+        # 备份恢复是用户明确的"把它带回来"，因此是全仓唯一能撤销删除章的通道；
+        # 一段对话一个事务，撤章与重建同生共死，失败的那段保持原样（章还在、数据没变）。
+        convs = package["conversations"]
+        for index, (conv, (conv_id, _, code)) in enumerate(
+                zip(convs, _precheck_import_batch(convs, with_messages=True))):
+            if code:
+                receipt.skip("conversations", index, code, entity_id=conv_id)
+                continue
+            # 缺键取 None（只恢复元数据），不能取 []——那是「权威空快照」的意思。
+            messages = conv.pop("messages", None)
+            try:
+                # 绑定的模型按名字在目标库里重新认；认不出就解绑，对话照样回来。
+                bound_model_id, unbound = await resolve_backup_model_binding(conv)
+                conv.pop("provider_model", None)
+                conv.pop("providerModelId", None)
+                conv["provider_model_id"] = bound_model_id
+                state, dropped, filtered = await plan_backup_conversation(conv, messages, bound_model_id)
+                if not dry_run:
+                    filtered = await restore_conversation_from_backup(conv, messages)
+            except Exception as e:
+                result["failed_conversations"] += 1
+                receipt.skip("conversations", index, "write_failed", outcome="failed", entity_id=conv_id)
+                print(f"event=backup_restore_failed "
+                      f"exception_type={type(e).__name__} increment=1")
+                continue
+            receipt.count("conversations", state)
+            receipt.count("conversations", "messages_dropped", dropped)
+            if unbound:
+                receipt.notes["conversations_model_unbound"] += 1
+            result["messages"] += len(messages or [])
+            result["filtered_sourceless_handoffs"] += filtered
+            result["conversations"] += 1
+
+        # ── 分类 + 记忆：同一个事务，每条一个保存点 ──
+        # 恢复不生成向量（不外呼、不花钱）；回执会说还有多少条等着「向量对齐」。
+        # 包里既没有记忆也没有分类时（比如只有配置的包），这一段整个不进。
+        mems = package["memories"]
+        repeated = backup_bundle.repeated_uids(mems)
+        category_ids = {}                      # 包里的分类编号 → 目标库里的分类 id
+        has_category_table = package["categories"] is not None
+        if mems or package["categories"]:
+            pool = await get_pool()
+            async with pool.acquire() as conn:
+                outer = conn.transaction()
+                await outer.start()
+                try:
+                    for index, raw_category in enumerate(package["categories"] or []):
+                        category_fields, code = backup_bundle.normalize_category(raw_category)
+                        if code:
+                            receipt.skip("categories", index, code)
+                            continue
+                        try:
+                            async with conn.transaction():
+                                target_id, outcome = await restore_category_from_backup(conn, category_fields)
+                        except Exception as e:
+                            receipt.skip("categories", index, "write_failed")
+                            print(f"event=backup_category_restore_failed "
+                                  f"exception_type={type(e).__name__} increment=1")
+                            continue
+                        receipt.count("categories", outcome)
+                        if "id" in category_fields:
+                            category_ids[category_fields["id"]] = target_id
+
+                    for index, mem in enumerate(mems):
+                        # KIWI-PROJ-02：记忆带着它的归属回来。旧备份没有这个键（或为 null / 空串）
+                        # = 全局，照旧恢复。带了项目的就放回那个项目，哪怕目标库里没有这个项目——
+                        # 归属是历史事实，查无此项目时它只是暂时谁也读不到，绝不改放进全局。
+                        # 归属写坏了（不是 1～128 字符的字符串）的这一条跳过，同样不放进全局。
+                        mem_project = mem.get("project_id") if isinstance(mem, dict) else None
+                        if mem_project is None or mem_project == "":
+                            mem_project = None
+                        elif (not isinstance(mem_project, str) or not mem_project.strip()
+                              or len(mem_project) > 128):
+                            print("event=backup_memory_skipped reason=invalid_project_id increment=1")
+                            receipt.skip("memories", index, "invalid_project_id")
+                            continue
+                        fields, code = backup_bundle.normalize_memory(mem)
+                        if not code and fields["uid"] in repeated:
+                            code = "duplicate_uid"
+                        if code:
+                            receipt.skip("memories", index, code)
+                            continue
+                        # 分类按名字认：包里的编号先换成目标库里同名分类的 id。
+                        # 旧包没有分类表，只能沿用编号——编号在目标库里存在才用。
+                        # 认不出来的不丢记忆，只是不分类，并在回执里计数。
+                        category = BACKUP_KEEP_CATEGORY
+                        if "category_id" in fields:
+                            category = fields["category_id"]
+                            if category is not None:
+                                if has_category_table:
+                                    category = category_ids.get(category)
+                                elif not await backup_category_exists(conn, category):
+                                    category = None
+                                if category is None:
+                                    receipt.notes["memories_without_category"] += 1
+                        try:
+                            async with conn.transaction():
+                                outcome = await restore_memory_from_backup(
+                                    conn, fields, project_id=mem_project, category=category)
+                        except Exception as e:
+                            receipt.skip("memories", index, "write_failed", outcome="failed")
+                            print(f"event=backup_memory_restore_failed "
+                                  f"exception_type={type(e).__name__} increment=1")
+                            continue
+                        receipt.count("memories", outcome)
+                        if outcome in ("created", "updated"):
+                            result["memories"] += 1
+                    receipt.notes["memories_awaiting_embedding"] = await count_memories_awaiting_embedding(conn)
+                except BaseException:
+                    await outer.rollback()
+                    raise
+                if dry_run:
+                    await outer.rollback()
+                else:
+                    await outer.commit()
+
+        # ── 同步设置 + gateway 配置 ──
+        # 带清单的包：只写「导出时确实存在数据库里」的那些项（含被清空的），
+        #   默认值和环境变量给的值不写——否则源库的默认值会被钉死在目标库里。
+        # 旧包：沿用「非空就写」。
+        # 空的密钥从不覆盖已有密钥（包里的密钥本来就是清空过的）。
+        all_config = await get_all_config()
+        stored_config = {key: item["value"] for key, item in all_config.items() if item["source"] == "database"}
+        listed_keys = package["config_database_keys"]
+        decided = set()
+        for source_name in ("settings", "config"):
+            for key, val in package[source_name].items():
+                if listed_keys is None:
+                    if not val:
                         continue
-                    result["messages"] += len(messages or [])
-                    result["filtered_sourceless_handoffs"] += filtered
-                    result["conversations"] += 1
+                elif key not in listed_keys:
+                    continue
+                value = "" if val is None else str(val)
+                if value == "" and key in CONFIG_SCHEMA and CONFIG_SCHEMA[key][3] == "secret":
+                    continue
+                if not config_value_acceptable(key, value):
+                    if key not in decided:
+                        receipt.skip("config", None, "invalid_value" if key in CONFIG_SCHEMA else "unknown_key",
+                                     entity_id=key)
+                        decided.add(key)
+                    continue
+                if stored_config.get(key) != value:
+                    if not dry_run:
+                        await set_config(key, value)
+                    stored_config[key] = value
+                    receipt.count("config", "written")
+                elif key not in decided:
+                    receipt.count("config", "unchanged")
+                decided.add(key)
+                result[source_name] += 1
 
-            # 导入记忆
-            if "memories.json" in names:
-                try:
-                    mems = json.loads(zf.read("memories.json"))
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    return stable_error("invalid_request")
-                for mem in mems:
-                    # KIWI-PROJ-02：记忆带着它的归属回来。旧备份没有这个键（或为 null / 空串）
-                    # = 全局，照旧恢复。带了项目的就放回那个项目，哪怕目标库里没有这个项目——
-                    # 归属是历史事实，查无此项目时它只是暂时谁也读不到，绝不改放进全局。
-                    # 归属写坏了（不是 1～128 字符的字符串）的这一条跳过，同样不放进全局。
-                    mem_project = mem.get("project_id") if isinstance(mem, dict) else None
-                    if mem_project is None or mem_project == "":
-                        mem_project = None
-                    elif (not isinstance(mem_project, str) or not mem_project.strip()
-                          or len(mem_project) > 128):
-                        print("event=backup_memory_skipped reason=invalid_project_id increment=1")
-                        continue
-                    try:
-                        await save_memory(
-                            content=mem.get("content", ""),
-                            importance=mem.get("importance", 5),
-                            title=mem.get("title", ""),
-                            category_id=mem.get("category_id"),
-                            source=mem.get("source", "backup_import"),
-                            project_id=mem_project,
-                        )
-                        result["memories"] += 1
-                    except Exception:
-                        pass  # 跳过重复或无效记忆
+        # ── 人设 ──
+        # 目标库里没有人设（或是空的）就带回来；已有一份不同的，默认保留它，
+        # 用户明确说要换（overwrite_system_prompt=true）才换。人设是整个站的声音，不该被顺手盖掉。
+        incoming_prompt = package["system_prompt"]
+        if incoming_prompt is not None:
+            current_prompt = await get_system_prompt_from_db()
+            if not (current_prompt or "").strip():
+                prompt_state = "restored"
+            elif current_prompt == incoming_prompt:
+                prompt_state = "unchanged"
+            elif overwrite_system_prompt:
+                prompt_state = "overwritten"
+            else:
+                prompt_state = "kept_existing"
+            if prompt_state in ("restored", "overwritten") and not dry_run:
+                await set_system_prompt_in_db(incoming_prompt)
+            receipt.counts["system_prompt"] = prompt_state
 
-            # 导入同步设置
-            if "settings.json" in names:
-                try:
-                    settings = json.loads(zf.read("settings.json"))
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    return stable_error("invalid_request")
-                for key, val in settings.items():
-                    if val:
-                        await set_config(key, str(val))
-                        result["settings"] += 1
-
-            # 导入 gateway 配置
-            if "config.json" in names:
-                try:
-                    config = json.loads(zf.read("config.json"))
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    return stable_error("invalid_request")
-                for key, val in config.items():
-                    if val:
-                        ok = await set_config(key, str(val))
-                        if ok:
-                            result["config"] += 1
-
-        result["secrets_requiring_input"] = [key for key in configured_secrets if not await get_config(key)]
-        print(f"📦 备份导入完成：{result}")
-        return {"status": "ok", **result}
+        result["secrets_requiring_input"] = [
+            key for key in configured_secrets if not (stored_config.get(key) or await get_config(key))]
+        print(f"📦 备份{'预览' if dry_run else '导入'}完成：{result}")
+        return {
+            "status": "preview" if dry_run else "ok",
+            "dry_run": dry_run,
+            **result,
+            "package": {key: package[key] for key in ("format", "manifest_version", "exported_at", "app_version")},
+            **receipt.body(),
+        }
 
     except Exception as e:
         safe_log("api_sync_import_backup_failed", e)

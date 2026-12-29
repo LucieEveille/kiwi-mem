@@ -41,6 +41,7 @@ from embedding_jobs import (
     _init_embedding_schema, get_embedding_status, create_or_resume_rebuild_job,
     run_embedding_rebuild_job, resume_embedding_rebuilds, _cas_embedding,
     _assert_owner, _claim_embedding_job, _renew_embedding_lease, _finish_embedding_job,
+    MEMORY_ELIGIBLE,
 )
 import jieba
 import jieba.analyse
@@ -775,6 +776,16 @@ async def init_tables():
         if not has_resolution:
             await conn.execute("ALTER TABLE memories ADD COLUMN resolution FLOAT DEFAULT 1.0")
             print("✅ memories 表已添加 resolution 列（记忆软化系统）")
+
+        # KIWI-BACKUP-01：每条记忆一个不随库变化的身份号（uid）。
+        # 自增 id 只在这一个库里有意义，换一个库同一个号码可能是另一条记忆；
+        # 备份恢复靠 uid 认出「这是同一条」，所以恢复两次不会多出一份，
+        # 备份之后改过的那一条会被改回去而不是再添一条。
+        # 四句都可以重复执行：加列 → 设默认 → 给旧行补号（每行各不相同）→ 唯一索引。
+        await conn.execute("ALTER TABLE memories ADD COLUMN IF NOT EXISTS uid TEXT")
+        await conn.execute("ALTER TABLE memories ALTER COLUMN uid SET DEFAULT gen_random_uuid()::text")
+        await conn.execute("UPDATE memories SET uid = gen_random_uuid()::text WHERE uid IS NULL")
+        await conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_memories_uid ON memories (uid)")
 
         # v6.2：providers 表添加 api_format 列（openai / anthropic）
         has_api_format = await conn.fetchval("""
@@ -2480,6 +2491,256 @@ async def _insert_memory_tx(conn, *, content: str, importance: int = 5, source_s
     )
 
     return new_id
+
+
+# ============================================================
+# 备份恢复：记忆、分类、对话的模型绑定（KIWI-BACKUP-01）
+# ============================================================
+#
+# 这一组函数都是 conn-aware 原语（记忆与分类）或只读（对话与项目的预判）：
+#   · 不做任何外部调用——恢复不生成向量，向量由用户在「向量对齐」里确认费用后重建；
+#   · 记忆与分类在调用方的同一个事务里写，预览（dry_run）就是同一段代码跑完后回滚，
+#     所以预览给出的数字和真恢复的数字出自同一条路。
+
+# 备份里带回来的记忆状态列（uid、project_id、category_id 另行处理）。
+_BACKUP_MEMORY_COLUMNS = (
+    "content", "title", "importance", "memory_type", "source", "source_session",
+    "created_at", "last_accessed", "valid_from", "valid_until", "softened_at",
+    "dream_processed_at", "is_permanent", "lock_source", "emotional_weight",
+    "access_count", "access_query_hashes", "resolution",
+)
+# 向量与它的身份四列：正文或标题被改回去时一起清空，等用户重建。
+_BACKUP_EMBEDDING_COLUMNS = (
+    "embedding", "embedding_profile", "embedding_model", "embedding_dim", "embedding_source_hash",
+)
+# 「这条记录没提分类」≠「这条记录说没有分类」。
+BACKUP_KEEP_CATEGORY = object()
+
+
+def _same_backup_value(column: str, stored, incoming) -> bool:
+    if column == "title":
+        return (stored or "") == (incoming or "")
+    if column == "access_query_hashes":
+        if isinstance(stored, str):
+            try:
+                stored = json.loads(stored)
+            except (ValueError, TypeError):
+                return False
+        return (stored or []) == (incoming or [])
+    return stored == incoming
+
+
+def _backup_sql_value(column: str, value):
+    return json.dumps(value, ensure_ascii=False) if column == "access_query_hashes" else value
+
+
+def _backup_placeholder(column: str, position: int) -> str:
+    return f"${position}::jsonb" if column == "access_query_hashes" else f"${position}"
+
+
+async def restore_memory_from_backup(conn, fields: dict, *, project_id: str = None,
+                                     category=BACKUP_KEEP_CATEGORY) -> str:
+    """把备份里的一条记忆放回去。返回 created / updated / unchanged / duplicate。
+
+    fields 来自 backup_bundle.normalize_memory：只含这条记录里出现了的列。
+
+    有 uid（本票之后导出的包）：
+      · 库里有同一个 uid → 以备份为准，把出现了的列改回备份里的样子；一样就不动。
+        正文或标题变了才清向量（它们是向量的原料），别的状态变了向量照旧可用。
+      · 库里没有 → 新建，带着这个 uid。
+    没有 uid（旧包）：没有身份可认，只能看「同一个归属、同一个标题、同一段正文」
+      是否已经在库里——在就算重复、不再添一条；不在就新建。
+
+    备份里没提到的记忆一律不碰：恢复是「把包里的带回来」，不是「把库变成包」。
+    """
+    values = {column: fields[column] for column in _BACKUP_MEMORY_COLUMNS if column in fields}
+    values["project_id"] = project_id
+    if category is not BACKUP_KEEP_CATEGORY:
+        values["category_id"] = category
+    uid = fields.get("uid")
+    if uid:
+        row = await conn.fetchrow("SELECT * FROM memories WHERE uid = $1 FOR UPDATE", uid)
+        if row is not None:
+            changed = {column: value for column, value in values.items()
+                       if not _same_backup_value(column, row[column], value)}
+            if not changed:
+                return "unchanged"
+            if "content" in changed or "title" in changed:
+                changed.update({column: None for column in _BACKUP_EMBEDDING_COLUMNS})
+            columns = list(changed)
+            assignments = ", ".join(
+                f"{column} = {_backup_placeholder(column, position)}"
+                for position, column in enumerate(columns, start=2)
+            )
+            await conn.execute(
+                f"UPDATE memories SET {assignments} WHERE id = $1",
+                row["id"], *[_backup_sql_value(column, changed[column]) for column in columns],
+            )
+            return "updated"
+        values["uid"] = uid
+    else:
+        twin = await conn.fetchval(
+            "SELECT 1 FROM memories WHERE project_id IS NOT DISTINCT FROM $1 "
+            "AND COALESCE(title, '') = $2 AND content = $3 LIMIT 1",
+            project_id, values.get("title") or "", values["content"],
+        )
+        if twin:
+            return "duplicate"
+    values.setdefault("title", "")
+    values.setdefault("importance", 5)
+    values.setdefault("source", "backup_import")
+    values.setdefault("source_session", "")
+    columns = list(values)
+    placeholders = ", ".join(_backup_placeholder(column, position)
+                             for position, column in enumerate(columns, start=1))
+    await conn.execute(
+        f"INSERT INTO memories ({', '.join(columns)}) VALUES ({placeholders})",
+        *[_backup_sql_value(column, values[column]) for column in columns],
+    )
+    return "created"
+
+
+async def restore_category_from_backup(conn, fields: dict) -> tuple:
+    """按**名字**把备份里的一个分类放回去。返回 (目标库里的分类 id, created / updated / unchanged)。
+
+    名字相同就是同一个分类（表上本来就有名字唯一的约束），颜色、图标、排序以备份为准。
+    """
+    row = await conn.fetchrow(
+        "SELECT id, color, icon, sort_order FROM memory_categories WHERE name = $1 FOR UPDATE",
+        fields["name"],
+    )
+    if row is None:
+        new_id = await conn.fetchval(
+            "INSERT INTO memory_categories (name, color, icon, sort_order) "
+            "VALUES ($1, COALESCE($2, '#6B7280'), COALESCE($3, '📁'), COALESCE($4, 0)) RETURNING id",
+            fields["name"], fields.get("color"), fields.get("icon"), fields.get("sort_order"),
+        )
+        return new_id, "created"
+    changed = {key: fields[key] for key in ("color", "icon", "sort_order")
+               if key in fields and row[key] != fields[key]}
+    if not changed:
+        return row["id"], "unchanged"
+    await conn.execute(
+        "UPDATE memory_categories SET color = $2, icon = $3, sort_order = $4 WHERE id = $1",
+        row["id"], changed.get("color", row["color"]), changed.get("icon", row["icon"]),
+        changed.get("sort_order", row["sort_order"]),
+    )
+    return row["id"], "updated"
+
+
+async def backup_category_exists(conn, category_id: int) -> bool:
+    """旧包没有分类表，只有编号：编号在目标库里存在才沿用（旧行为），不存在就不分类。"""
+    return bool(await conn.fetchval(
+        "SELECT EXISTS(SELECT 1 FROM memory_categories WHERE id = $1)", category_id))
+
+
+async def count_memories_awaiting_embedding(conn) -> int:
+    """此刻有多少条「参与搜索但还没有向量」的记忆。口径与向量对齐页一致。"""
+    return await conn.fetchval(f"SELECT COUNT(*) FROM memories WHERE embedding IS NULL AND {MEMORY_ELIGIBLE}")
+
+
+def _backup_json_form(value):
+    """数据库行 → 它写进备份包后再读出来的样子（时间变 ISO 字符串），用于比对「是不是没变」。"""
+    return json.loads(json.dumps(value, ensure_ascii=False, default=lambda item: item.isoformat()))
+
+
+async def get_backup_export_extras(conn) -> dict:
+    """导出时除对话、项目、记忆、配置之外要带上的东西：分类表、对话绑定的模型的名字、保存过的人设。
+
+    conn-aware：和导出记忆用同一条连接，不另取。
+    """
+    categories = await conn.fetch(
+        "SELECT id, name, color, icon, sort_order FROM memory_categories ORDER BY sort_order, id")
+    models = await conn.fetch(
+        "SELECT pm.id, p.name AS provider_name, pm.model_id FROM provider_models pm "
+        "JOIN providers p ON p.id = pm.provider_id")
+    prompt = await conn.fetchrow("SELECT value FROM gateway_config WHERE key = $1", "system_prompt")
+    return {
+        "categories": [dict(row) for row in categories],
+        "provider_models": {row["id"]: {"provider_name": row["provider_name"], "model_id": row["model_id"]}
+                            for row in models},
+        "system_prompt": prompt["value"] if prompt else None,
+    }
+
+
+async def resolve_backup_model_binding(conv: dict) -> tuple:
+    """这段对话在目标库里该绑哪个模型。返回 (provider_model_id 或 None, 是否因此解绑)。
+
+    对话的 `model` 文字照常恢复；这里只决定那个「钉住某个供应商的某个模型」的编号。
+      · 包里写了名字（provider_model）：目标库里**恰好一个**同名供应商的同名模型才绑，
+        没有或不止一个都不绑。
+      · 旧包只有编号：编号在目标库里存在、并且那个模型的 ID 和对话的 `model` 一致才沿用。
+        编号对不上就是别人家的东西，不绑。
+    解绑不是失败：对话照样回来，只是按 `model` 文字走默认路由；回执里会计数。
+    """
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        if "provider_model" in conv:
+            ref = conv.get("provider_model")
+            if ref is None:
+                return None, False
+            if (not isinstance(ref, dict) or not isinstance(ref.get("provider_name"), str)
+                    or not isinstance(ref.get("model_id"), str)):
+                return None, True
+            rows = await conn.fetch(
+                "SELECT pm.id FROM provider_models pm JOIN providers p ON p.id = pm.provider_id "
+                "WHERE p.name = $1 AND pm.model_id = $2 LIMIT 2",
+                ref["provider_name"], ref["model_id"],
+            )
+            return (rows[0]["id"], False) if len(rows) == 1 else (None, True)
+        legacy_id = _safe_int(conv.get("providerModelId") or conv.get("provider_model_id"))
+        if legacy_id is None:
+            return None, False
+        model_id = await conn.fetchval("SELECT model_id FROM provider_models WHERE id = $1", legacy_id)
+        if model_id is not None and model_id == (conv.get("model") or ""):
+            return legacy_id, False
+        return None, True
+
+
+async def plan_backup_conversation(conv: dict, messages, bound_model_id) -> tuple:
+    """只读预判：恢复这段对话会发生什么。
+
+    返回 (created / revived / overwritten / unchanged, 会丢掉几条消息, 会滤掉几张无来源的换窗卡)。
+
+    「会丢掉的消息」= 库里现有、但备份里没有的消息（多半是备份之后新说的话）。
+    拿不准是否一样时一律报 overwritten——宁可多提醒，不把覆盖说成没变。
+    """
+    session_id = str(conv.get("id", ""))
+    kept, filtered = (None, 0) if messages is None else _drop_sourceless_handoffs(messages)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction(isolation="repeatable_read", readonly=True):
+            if await conn.fetchval(
+                "SELECT EXISTS(SELECT 1 FROM session_tombstones WHERE session_id = $1)", session_id
+            ):
+                return "revived", 0, filtered
+            current = await conn.fetchrow("SELECT * FROM chat_conversations WHERE id = $1", session_id)
+            if current is None:
+                return "created", 0, filtered
+            rows = await conn.fetch(
+                "SELECT * FROM chat_messages WHERE conversation_id = $1 ORDER BY sort_order ASC, time ASC",
+                session_id,
+            )
+    ignored = ("messages", "provider_model", "provider_model_id", "providerModelId", "source_rev")
+    stored = _backup_json_form({k: v for k, v in dict(current).items() if k not in ignored})
+    incoming = {k: v for k, v in conv.items() if k not in ignored}
+    same = stored == incoming and current["provider_model_id"] == bound_model_id
+    dropped = 0
+    if kept is not None:
+        named = {str(m.get("id")) for m in kept if m.get("id")}
+        dropped = sum(1 for row in rows if row["id"] not in named)
+        same = same and _backup_json_form([dict(row) for row in rows]) == kept
+    return ("unchanged" if same else "overwritten"), dropped, filtered
+
+
+async def plan_backup_project(proj: dict) -> str:
+    """只读预判：恢复这个项目会发生什么。返回 created / overwritten / unchanged。"""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        current = await conn.fetchrow("SELECT * FROM chat_projects WHERE id = $1", str(proj.get("id", "")))
+    if current is None:
+        return "created"
+    return "unchanged" if _backup_json_form(dict(current)) == proj else "overwritten"
 
 
 async def delete_memory(memory_id: int, force: bool = False) -> str:

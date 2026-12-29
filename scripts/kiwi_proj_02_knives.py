@@ -151,7 +151,8 @@ CASES = {
     '31': spec('main.py', 'api_sync_export', 'memories SELECT literal; project_id column dropped',
                ['T-12/export/memories_carry_project_id', 'T-12/roundtrip/project_fragment_comes_back_in_its_project'],
                ['backup']),
-    '32': spec('main.py', 'api_sync_import_backup', 'save_memory Call project_id keyword removed',
+    # KIWI-BACKUP-01 replaced save_memory with restore_memory_from_backup in this route; same keyword, same knife.
+    '32': spec('main.py', 'api_sync_import_backup', 'restore_memory_from_backup Call project_id keyword removed',
                ['T-12/roundtrip/project_fragment_comes_back_in_its_project', 'T-12/project-absent/never_becomes_global',
                 'T-12/project-absent/keeps_its_project', 'T-12/project-absent/not_visible_to_global_search'],
                ['backup']),
@@ -465,7 +466,8 @@ def mutate(number, source):
         node = literal_with(nodes, 'FROM memories ORDER BY created_at DESC', 'project_id')
         edits.append(literal_edit(node, ', project_id FROM', ' FROM'))
     elif number == '32':
-        node = one(c for c in calls(nodes, 'save_memory') if any(k.arg == 'project_id' for k in c.keywords))
+        node = one(c for c in calls(nodes, 'restore_memory_from_backup')
+                   if any(k.arg == 'project_id' for k in c.keywords))
         edits.append((node, without_keyword(node, 'project_id')))
     elif number in ('33', '34'):
         branch = one(n for n in nodes if isinstance(n, ast.If) and uses(n.test, 'mem_project')
