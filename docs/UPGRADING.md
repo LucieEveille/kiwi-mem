@@ -337,7 +337,7 @@ curl -s -X POST "$KIWI/sync/import-backup" -F "file=@kiwi-backup.zip"
 
 恢复之后看回执里的三样：
 
-- `rejected_details`：被跳过的条目，每条有 `kind`、`index`（在包里是第几条，从 0 数）、`code`、`message`。空列表就是全部带回来了。超过 100 条时只列前 100 条，`rejected_details_truncated` 为真，`counts` 里的数字仍是完整的。
+- `rejected_details`：被跳过的条目，每条有 `type`（哪一类）、`index`（在包里是第几条，从 0 数；对话和项目另有 `id`）、`code`（给程序判断）、`error`（给人读的一句话）。空列表就是全部带回来了。超过 100 条时只列前 100 条，`rejected_details_truncated` 为真，`counts` 里的数字仍是完整的。
 - `embedding_rebuild_suggested`：为真时，`notes.memories_awaiting_embedding` 条记忆还没有向量。到面板「向量对齐」里重建；重建之前它们关键词搜得到，语义搜索搜不到。
 - `counts.system_prompt`：`restored`（带回来了）、`unchanged`（本来就一样）、`kept_existing`（目标库已有一份不同的，保留了它）、`overwritten`（按你的要求换成了备份里的）、`absent`（包里没有人设）。看到 `kept_existing` 而你确实想要备份里那一份，再恢复一次并带上 `overwrite_system_prompt=true`。
 

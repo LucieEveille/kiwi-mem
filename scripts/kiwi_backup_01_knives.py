@@ -365,6 +365,9 @@ CASES = {
                ('node', 'Tuple', '(json.JSONDecodeError, UnicodeDecodeError)', '(KeyError,)'),
                [f'T-09/{kind}-{member}/rejected_and_nothing_written' for kind in ('bad-json', 'non-utf8')
                 for member in ('late-member', 'manifest', 'categories', 'persona')], ['preflight']),
+    '81': spec('backup_bundle.py', 'RestoreReceipt.skip', 'a skipped entry is reported by its code alone',
+               ('node', 'Call', 'reject_message(code)', 'code'),
+               ['T-08/memories/every_skipped_entry_says_why_in_words'], ['entries']),
 }
 
 

@@ -65,6 +65,16 @@ REJECT_MESSAGES = {
 }
 
 
+def reject_message(code: str) -> str:
+    """原因代号 → 给人看的一句话。回执是给人读的，不能只把代号再写一遍。"""
+    if code in REJECT_MESSAGES:
+        return REJECT_MESSAGES[code]
+    if code.startswith("invalid_"):
+        # invalid_<键名>：记忆的某一项状态（日期、标记、数字）写法不对。
+        return f"这一条的 {code[len('invalid_'):]} 写法不对（类型或格式不符），整条没有恢复"
+    return "这一条没有恢复"
+
+
 class PackageRejected(Exception):
     """整包拒绝：包本身有问题，任何内容都不应写入。code 只进日志，不含包内文字。"""
 
@@ -348,7 +358,7 @@ class RestoreReceipt:
             return
         detail = {"type": {"memories": "memory", "categories": "category", "conversations": "conversation",
                            "projects": "project", "config": "config"}[kind],
-                  "code": code, "error": REJECT_MESSAGES.get(code, code)}
+                  "code": code, "error": reject_message(code)}
         if index is not None:
             detail["index"] = index
         if entity_id:
