@@ -340,7 +340,7 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 - Context compression, file parsing, chain-of-thought display
 
 ### 🛡️ Deployment & management
-- Web admin panel · cloud sync · backup/restore
+- Web admin panel · cloud sync · backup/restore (the panel ZIP carries conversations, projects, memories, categories, the persona and configuration; calendar pages, scenes, reminders and providers are not in it, see [backup and restore](docs/backup-and-restore.md))
 - Reminder system · Docker deploy
 
 </details>
@@ -459,7 +459,7 @@ Memory import is being rebuilt and will return in a future version in a smarter 
 | Path | Method | Description |
 |---|---|---|
 | `/sync/export` | GET | Export backup |
-| `/sync/import-backup` | POST | Import backup |
+| `/sync/import-backup` | POST | Import backup (`?dry_run=true` previews only; see [backup and restore](docs/backup-and-restore.md)) |
 | `/sync/conversations` | GET | Conversation list |
 | `/sync/projects` | GET | Project list |
 

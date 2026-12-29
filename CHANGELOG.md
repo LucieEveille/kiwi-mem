@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased — 2.0.0 integration / KIWI-BACKUP-01
+
+- **修复：备份导出再恢复，回来的不是原来的样子。** 以前恢复后，每条记忆的日期变成恢复当天，永久标记、情绪浓度、被想起的次数、有效期全部丢失，类型一律变回普通碎片——所以被梦境删掉的、被每日整理消化掉的、过了有效期的记忆会重新出现在对话里；分过类的记忆整条丢失且不报错；绑定了供应商模型的对话整段丢失；同一份备份恢复两次，记忆变成两份；包里有一个写坏的条目，恢复会停在半路并返回 500，已经写进去的留在库里。现在包里有的每一条记忆状态原样回来，恢复两次不会多出一份，坏条目跳过并在回执里点名。
+- **记忆有了不变的身份号（`uid`）。** 恢复靠它认出「这是同一条」：库里已有的改回备份里的样子，没有的新建，备份里没提到的不碰。数据库自动加一列，启动时完成，不需要手动操作。
+- **分类和模型按名字认，不按编号。** 编号只在产生它的那个库里有意义。以前把备份恢复到另一个库，记忆可能落进编号相同的另一个分类，对话可能绑到编号相同的另一个模型。
+- **恢复前先整包检查，可以先预览。** 包本身有问题（某个文件不是合法 JSON、形状不对、和清单对不上）整包拒绝，一个字不写。`POST /sync/import-backup?dry_run=true` 不写库，告诉你会新增、会覆盖、会跳过各多少条。
+- **人设进备份包。** 面板里保存过的人设随包导出。目标库里没有人设时带回来；已有一份不同的，默认保留，带 `overwrite_system_prompt=true` 才换。
+- **配置不再把默认值钉死。** 新包恢复时只写导出时确实存在数据库里的配置项。以前会把所有配置项当时生效的值（含默认值和环境变量给的值）全写进目标库，之后升级改了默认值也不再生效。
+- **行为变化：恢复不再生成向量。** 以前每恢复一条记忆调用一次嵌入模型。现在恢复不外呼；回执里 `notes.memories_awaiting_embedding` 说还有多少条等着向量，`embedding_rebuild_suggested` 为真时到「向量对齐」里重建。重建之前，这些记忆关键词搜得到，语义搜索搜不到。
+- **回执。** 以前的键全部保留（`memories` 现在是实际写入的条数）；新增 `dry_run`、`package`、`counts`、`notes`、`embedding_rebuild_suggested`、`rejected_details`、`rejected_details_truncated`。
+- 旧备份照旧可以恢复，旧包里已有的类型和创建时间现在会被用上，再恢复一次也不会重复。包的格式只加不改。
+- **这个 ZIP 里仍然没有：** 日历、场景、提醒、评论、梦境日志、供应商与模型、项目文件的分块。要带走这些请用数据库整库备份。
+- 格式、恢复规则、回执怎么读见 [备份与恢复](docs/backup-and-restore.md)；升级前后要知道的事、怎么验证、怎么回退见 [升级说明](docs/UPGRADING.md)；限制见 [KNOWN_ISSUES](KNOWN_ISSUES.md#kiwi-backup-01)。
+
+- **Fixed: an exported backup did not come back as it was.** A restored memory got the restore date, lost its lock, emotional weight, recall counters and validity window, and became an ordinary fragment again, so memories deleted by Dream, absorbed by the daily digest or past their validity reappeared in conversations. A categorised memory was dropped without an error; a conversation bound to a provider model was lost; restoring the same backup twice doubled the memories; one malformed entry stopped the restore half way with HTTP 500 and left what had already been written. Every memory in the package now returns with its state, a second restore adds nothing, and a malformed entry is skipped and named in the receipt.
+- **Memories have a stable identity (`uid`).** Restore uses it to recognise the same memory: an existing row is set back to the backup, a missing one is created, rows the backup does not name are left alone. The column is added automatically at startup.
+- **Categories and models are matched by name, not by number.** Restoring into another database could previously put a memory into a different category with the same number, or bind a conversation to a different model with the same number.
+- **The package is checked as a whole first, and a restore can be previewed.** A package that is itself broken is refused before anything is written. `POST /sync/import-backup?dry_run=true` writes nothing and reports how many entries would be created, overwritten and skipped.
+- **The persona travels in the package.** It is restored into a target that has none; a different persona already there is kept unless `overwrite_system_prompt=true` is passed.
+- **Configuration defaults are no longer frozen.** A new package writes only the keys that were stored in the source database. Previously every effective value, including defaults and environment values, was written into the target.
+- **Behaviour change: restore no longer creates vectors.** It used to call the embedding model once per memory. The receipt now reports `notes.memories_awaiting_embedding`; when `embedding_rebuild_suggested` is true, run embedding alignment. Until then those memories are found by keyword search but not by semantic search.
+- **Receipt:** every earlier key is kept (`memories` is now the number of rows written); `dry_run`, `package`, `counts`, `notes`, `embedding_rebuild_suggested`, `rejected_details` and `rejected_details_truncated` are added.
+- Older backups restore as before; the type and creation time they already carried are now used, and a second restore does not duplicate them. The format is additive.
+- **Still not in this ZIP:** calendar pages, scenes, reminders, comments, dream logs, providers and models, project file chunks. Use a database dump for those.
+- See [backup and restore](docs/backup-and-restore.md), [upgrading](docs/UPGRADING.md) and [limits](KNOWN_ISSUES.md#kiwi-backup-01).
+
 ## Unreleased — 2.0.0 integration / KIWI-PROJ-02
 
 - **修复：项目里的对话会被整理进全局记忆。** 自动提取读的是「最近 N 条对话记录」，不分这句话是在哪里说的；全局对话触发提取时，窗口里的项目对话会一起被读走，整理成全局记忆。现在提取素材跟着「这句话发生在哪」走：全局提取只读全局对话，任何开关都关不掉这一条。手动整理（`/admin/extract-now`）、手动每日整理（`/admin/daily-digest`、MCP `trigger_digest`）、日历日页的碎片提纲、提取时给模型看的「已有记忆」同样只取全局。

@@ -286,3 +286,90 @@ curl -s -X POST "$KIWI/admin/extract-now" -H 'Content-Type: application/json' \
 *Do not:* edit `memories.project_id` by hand to "share" a project memory (it would then appear in every conversation); restore a pre-upgrade backup into an instance that uses projects and expect project memories to return to their projects; rely on the public MCP `get_recent` or `search_memory` to show project memories (use `GET /debug/memories?project_id=<id>`).
 
 *Limits.* No backfill: earlier project conversations are not extracted retroactively, and project content that had already reached global memory is not detected or moved (delete it in the panel if needed). The first global extraction after upgrading from 1.x reads only global turns written after the upgrade; the last few unextracted turns from before it (fewer than `extract_interval`) are never extracted. With the ledger gate off, new turns carry no scope: project turns are not extracted, and global extraction also reads those unattributed turns, but never a turn already recorded as belonging to a project. Cadence counters live in the process and restart from zero. Project memories only accumulate: there is no per-project digest, cleanup or Dream yet. The panel's memory page cannot filter by project or show a memory's project yet, and the dashboard total counts every scope. Deleting a project does not delete its memories; they are no longer read by any conversation but remain stored and counted.
+
+### 2.0 备份导出再恢复：回来的和原来一样 / Backup round trip (KIWI-BACKUP-01)
+
+**这一节给谁看。** 用管理面板「备份」页或 `/sync/export`、`/sync/import-backup` 做 ZIP 备份的部署；写了脚本去读恢复接口返回值的部署。只用数据库整库备份（`pg_dump`、`scripts/update.sh` 自动做的那一份）的部署，行为不变，可以跳过。
+
+**升级后变了什么（七件事）。**
+
+1. 恢复回来的记忆带着原来的状态：类型、创建时间、最后被想起的时间、有效期、永久标记和它的来源、情绪浓度、被想起的次数、梦境处理标记、项目归属。以前这些大部分变成默认值，日期变成恢复当天。
+2. 同一份备份恢复两次，不会多出一份。记忆有了不变的身份号 `uid`，恢复靠它认出同一条。
+3. 分过类的记忆、绑定了供应商模型的对话能回来了。以前它们在恢复到另一个库时整条丢失，接口不报错。
+4. 一个写坏的条目只跳过它自己，并在回执里点名；包本身坏了整包拒绝、什么都不写。以前可能恢复到一半返回 500，已经写进去的留在库里。
+5. **恢复不再生成向量。** 以前每恢复一条记忆调用一次嵌入模型（要花钱，也会让恢复很慢）。现在恢复不外呼，回执告诉你还有多少条等着向量，重建由你在「向量对齐」里发起。
+6. 人设随包导出。目标库没有人设时带回来；已有一份不同的，默认保留，明确要求才换。
+7. 恢复可以先预览：`?dry_run=true` 不写库，返回会新增、会覆盖、会跳过各多少条。
+
+**数据库变化（自动，不需要手动操作）。** 启动时 `memories` 表加一列 `uid`（文本，带默认值），给已有的每一条记忆补上一个，并建唯一索引 `uq_memories_uid`。只加不改，不动任何已有的列。记忆很多的库第一次启动会多花一点时间补这一列。
+
+**不需要做的事。** 不需要改配置，没有新的环境变量，不需要重建向量（除非你做了一次恢复，见下）。
+
+**升级前后建议做的事。**
+
+- 升级**之后**重新导出一份备份。升级前导出的旧包照旧能恢复，但它里面没有 `uid`、没有分类表、没有那一组状态键；旧包能带回的只有包里本来就有的东西（正文、标题、重要度、类型、创建时间、项目归属）。
+- 旧包里没有身份号，恢复时用「同一个归属、同一个标题、同一段正文」认重复：这样的记忆库里已经有一条，就不再添。所以同一份旧包恢复两次也不会翻倍。
+- 如果你有脚本读恢复接口的返回值：以前的键都在，含义只有一处变化，`memories` 现在是这次**实际写入**（新建或改回）的条数，重复和没变的不算在内。以前它是包里通过检查的条数。
+
+**升级后怎么验证（可以原样交给你的 AI 执行；`$KIWI` 是你的访问地址。前四条是只读的，第五条会写库，标明了）。**
+
+```bash
+# 1. 导出一份新包，看包里有没有新文件：应能看到 manifest.json 和 memory_categories.json
+curl -s -o kiwi-backup.zip "$KIWI/sync/export"
+unzip -l kiwi-backup.zip
+
+# 2. 清单里的条数应和你的库对得上（manifest_version 应为 1）
+unzip -p kiwi-backup.zip manifest.json
+
+# 3. 每条记忆都带 uid：两个数字应相等
+unzip -p kiwi-backup.zip memories.json | grep -o '"uid": *"[^"]*"' | wc -l
+unzip -p kiwi-backup.zip memories.json | grep -o '"content":' | wc -l
+
+# 4. 把刚导出的包对着它自己的库预览（不写任何东西）：
+#    应看到 "status":"preview"；counts.memories 里 created 为 0、unchanged 等于记忆总数；
+#    rejected_details 为空列表
+curl -s -X POST "$KIWI/sync/import-backup?dry_run=true" -F "file=@kiwi-backup.zip"
+
+# 5.（会写库）真的恢复：去掉 dry_run。恢复到一个新库之后，再执行一次同样的命令，
+#    第二次的 counts.memories 应全部是 unchanged，库里的记忆条数不变
+curl -s -X POST "$KIWI/sync/import-backup" -F "file=@kiwi-backup.zip"
+```
+
+恢复之后看回执里的三样：
+
+- `rejected_details`：被跳过的条目，每条有 `kind`、`index`（在包里是第几条，从 0 数）、`code`、`message`。空列表就是全部带回来了。超过 100 条时只列前 100 条，`rejected_details_truncated` 为真，`counts` 里的数字仍是完整的。
+- `embedding_rebuild_suggested`：为真时，`notes.memories_awaiting_embedding` 条记忆还没有向量。到面板「向量对齐」里重建；重建之前它们关键词搜得到，语义搜索搜不到。
+- `counts.system_prompt`：`restored`（带回来了）、`unchanged`（本来就一样）、`kept_existing`（目标库已有一份不同的，保留了它）、`overwritten`（按你的要求换成了备份里的）、`absent`（包里没有人设）。看到 `kept_existing` 而你确实想要备份里那一份，再恢复一次并带上 `overwrite_system_prompt=true`。
+
+**怎么回退。**
+
+- 退回旧版本程序：可以直接换回旧镜像。`uid` 这一列带默认值，旧程序写新记忆时数据库会自动补上，旧程序不读它。不需要、也不建议手工删掉这一列。
+- 旧版本程序读得了新包里原有的那六个文件，但它按旧规则恢复：本节修掉的问题（状态丢失、恢复两次翻倍、分过类的记忆丢失）会原样回来。不要用旧程序恢复新包然后期待新行为。
+- 恢复没有「撤销」。恢复之前想留后路，先做一次数据库整库备份。
+
+**不要做的事。**
+
+- 不要手工改 `memories.uid`，也不要在包里手工改 `uid`。它是「这是同一条记忆」的唯一凭据，改了以后恢复会把它当成另一条。
+- 不要把恢复当成同步工具：它只把包里点了名的带回来，包里没提到的不删。想让目标库和源库一模一样，用数据库整库备份。
+- 不要对着正在使用的库恢复一份很久以前的包而不先预览：包里有的对话会整段换回备份时的样子，备份之后在那段对话里说的话会被删掉。先 `dry_run=true`，看 `counts.conversations.overwritten` 和 `messages_dropped`。
+- 不要在恢复后等向量自己出现。它不会自己出现，要到「向量对齐」里发起。
+
+**限制（如实写）。** 这个 ZIP 里仍然没有日历页、场景、提醒、评论、梦境日志、记忆之间的关联、压缩摘要、供应商与模型、项目文件的分块；它们只在数据库整库备份里。分类的创建时间不随包走。管理面板的备份页目前只显示旧的几个计数，预览、被跳过的条目和「还没有向量」的提示要从接口返回里读，面板跟进是后续的票。完整格式和规则见 [备份与恢复](backup-and-restore.md)，其余限制见 [KNOWN_ISSUES](../KNOWN_ISSUES.md#kiwi-backup-01)。
+
+### English: backup round trip (KIWI-BACKUP-01)
+
+**Who needs this.** Deployments that use the panel ZIP backup (`/sync/export`, `/sync/import-backup`) or scripts that read the restore response. Database dumps are unaffected.
+
+**What changes.** A restored memory keeps its state (type, creation and last-access times, validity window, lock and lock source, emotional weight, recall counters, Dream marker, project). A second restore of the same package adds nothing: memories carry a stable `uid`. Categorised memories and conversations bound to a provider model are no longer lost. A malformed entry is skipped and named in the receipt; a broken package is refused before anything is written. **Restore no longer creates vectors**: the receipt reports how many memories await one, and you start the rebuild from embedding alignment. The persona travels in the package and is restored into a target that has none; an existing different persona is kept unless `overwrite_system_prompt=true` is passed. `?dry_run=true` previews a restore without writing.
+
+**Schema.** At startup `memories` gains a text column `uid` with a default, existing rows are filled, and the unique index `uq_memories_uid` is created. Additive only; nothing to run by hand.
+
+**Do.** Export a fresh backup after upgrading: older packages still restore, but carry only what they always carried, and are de-duplicated by project, title and content. If a script reads the response, note that `memories` is now the number of rows written.
+
+**Verify.** Run the commands above. A fresh export contains `manifest.json` and `memory_categories.json`; every memory has a `uid`; previewing the export against its own database returns `"status":"preview"` with no created memories and an empty `rejected_details`; a second real restore reports every memory as `unchanged`.
+
+**Roll back.** The previous image runs against the upgraded database as is; leave the `uid` column in place. The previous program restores a new package under its old rules, so the defects fixed here return. There is no undo for a restore: take a database dump first.
+
+**Do not.** Edit `uid` by hand; treat restore as a sync (it never deletes what the package does not name); restore an old package over a database in use without a preview (conversations in the package are replaced wholesale); wait for vectors to appear on their own.
+
+**Limits.** Calendar pages, scenes, reminders, comments, dream logs, memory links, compression summaries, providers and models, and project file chunks are still not in the ZIP. Category creation times are not carried. The panel's backup page still shows only the earlier counters.
